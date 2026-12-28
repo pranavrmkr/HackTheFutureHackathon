@@ -4,7 +4,7 @@ import {
   setAnswer,
   removeFollowUp,
 } from "./interview.js";
-import { feasibility } from "./feasibility.js";
+import { assess } from "./assessment.js";
 import { followUpEditor } from "./follow-up.js";
 
 function el(tag, text, style) {
@@ -170,7 +170,7 @@ export function showInterview(body, brief, save, showReport, start) {
   function render(id) {
     body.querySelector("details")?.dispatchEvent(new Event("cancel"));
     const rows = questions(tree);
-    const result = feasibility(tree);
+    const result = assess(brief).plan;
     const node = rows.find((q) => q.id === id);
     const answered = rows.length - result.pending.length;
     const view = el("div", undefined, "interview");

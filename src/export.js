@@ -1,6 +1,6 @@
 import { questionFor, needsAnswer, copyText } from "./questions.js";
 import { questions, formatAnswer } from "./interview.js";
-import { feasibility } from "./feasibility.js";
+import { assess } from "./assessment.js";
 
 export function report(brief, { markdown = false, includeNotes = false } = {}) {
   const sections = [];
@@ -39,9 +39,9 @@ export function report(brief, { markdown = false, includeNotes = false } = {}) {
       .map((item, index) => index + 1 + ". " + paragraph(questionFor(item))),
   );
   const tree = brief.interview;
-  if (tree && Object.keys(tree.answers).length) {
+  if (tree) {
     const rows = questions(tree);
-    const result = feasibility(tree);
+    const { plan: result, summary } = assess(brief);
     section(
       "Guided answers",
       rows
@@ -72,6 +72,7 @@ export function report(brief, { markdown = false, includeNotes = false } = {}) {
       brief.analyzed === false
         ? ["Brief changed. Review the answers and recalculate before sharing."]
         : [
+            summary,
             result.status,
             result.summary,
             ...result.issues,

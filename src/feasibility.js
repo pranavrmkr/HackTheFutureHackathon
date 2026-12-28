@@ -75,6 +75,33 @@ export function feasibility(tree) {
     if (issue) issues.push(issue);
   }
   const details = [];
+  const drivers = [
+    [a.gateway || a.methods, "online checkout"],
+    [a.refundType === "Full and partial", "partial refunds"],
+    [a.login?.some((v) => v !== "Email and password"), "external sign-in"],
+    [a.alerts?.includes("Push"), "push delivery"],
+    [a.reports?.includes("Live updates"), "live data"],
+    [a.roles === "Yes", "role permissions"],
+    [a.destination === "CRM", "CRM integration"],
+    [a.cms === "Yes", "editable content"],
+  ]
+    .filter(([selected]) => selected)
+    .map(([, label]) => label);
+  const complexity =
+    drivers.length >= 3
+      ? "High"
+      : drivers.length
+        ? "Moderate"
+        : pending.some((q) => q.section !== "Delivery plan")
+          ? "Undetermined"
+          : "Low";
+  details.push(
+    "Integration complexity · " +
+      complexity +
+      (drivers.length
+        ? " (" + drivers.join(", ") + ")."
+        : ". No advanced integrations selected yet."),
+  );
   let days = a.days;
   if (a.start && a.deadline) days = workingDays(a.start, a.deadline);
   const daily = a.people * a.hours;
@@ -89,6 +116,16 @@ export function feasibility(tree) {
       "There are no weekdays in this range. Change the dates or enter working days directly.",
     );
   else if (capacity !== undefined) {
+    const requiredPeople = Math.ceil(effort / (a.hours * days));
+    details.push(
+      "Staffing · " +
+        requiredPeople +
+        " people needed at " +
+        a.hours +
+        " h per day, " +
+        a.people +
+        " available.",
+    );
     details.push(
       "Schedule · " +
         needed +
@@ -145,6 +182,32 @@ export function feasibility(tree) {
     : pending.length
       ? "Incomplete"
       : "Fits the plan";
+  if (
+    effort &&
+    capacity !== undefined &&
+    days > 0 &&
+    cost !== undefined &&
+    currency &&
+    a.budget !== undefined
+  ) {
+    const buffered = round(effort * 1.2);
+    const bufferedCost = round(buffered * a.rate + a.overhead);
+    const limits = [];
+    if (buffered > capacity) limits.push("schedule");
+    if (bufferedCost > a.budget) limits.push("budget");
+    details.push(
+      "If work takes 20% longer · " +
+        display(buffered) +
+        " h, " +
+        Math.ceil(buffered / daily) +
+        " working days and " +
+        money(bufferedCost) +
+        ". " +
+        (limits.length
+          ? "Exceeds the " + limits.join(" and ") + "."
+          : "Within both limits."),
+    );
+  }
   const summary =
     (pending.length ? "Partial estimate" : "Estimated work") +
     " · " +
@@ -156,6 +219,7 @@ export function feasibility(tree) {
     );
   return {
     status,
+    complexity,
     summary,
     details,
     issues,

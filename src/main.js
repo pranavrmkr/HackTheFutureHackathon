@@ -33,7 +33,7 @@ import {
 } from "./interview.js";
 import { renderTree } from "./tree.js";
 import { showInterview } from "./interview-ui.js";
-import { feasibility } from "./feasibility.js";
+import { assess } from "./assessment.js";
 
 const icons = {
   Download,
@@ -98,22 +98,52 @@ function announce(id, message) {
 }
 function updateProgress() {
   const tree = current.interview;
+  const assessment =
+    tree && current.analyzed !== false ? assess(current) : null;
+  const readiness = get("readiness");
+  readiness.hidden = !assessment;
+  if (assessment) {
+    const { summary, remaining, percent, clashes, plan, ready } = assessment;
+    get("coverage").textContent = summary;
+    get("completion").value = percent;
+    get("remaining").textContent = remaining.length
+      ? "Next decisions · " +
+        remaining.slice(0, 4).join(", ") +
+        (remaining.length > 4
+          ? " and " + (remaining.length - 4) + " more."
+          : ".")
+      : ready
+        ? "All checks covered and the estimate fits."
+        : "Review feasibility before starting work.";
+    const alerts = clashes.length ? clashes : plan.issues.slice(0, 2);
+    get("conflicts").replaceChildren(
+      ...alerts.map((message) => {
+        const item = document.createElement("p");
+        item.textContent =
+          (clashes.length ? "Potential conflict · " : "Plan issue · ") +
+          message;
+        return item;
+      }),
+    );
+  }
   let message = "Explore features, effort, delivery dates and cost.";
-  if (tree) {
-    const result = feasibility(tree);
+  if (assessment) {
+    const result = assessment.plan;
     const count = interviewQuestions(tree).length;
     message =
-      current.analyzed === false
-        ? "Brief changed. Recheck the plan."
-        : count -
-          result.pending.length +
-          " of " +
-          count +
-          " answered · " +
-          result.status;
+      count -
+      result.pending.length +
+      " of " +
+      count +
+      " answered · " +
+      result.status;
   }
   get("plan-status").textContent = message;
-  renderTree(get("question-tree"), get("feature-checks"), tree);
+  renderTree(
+    get("question-tree"),
+    get("feature-checks"),
+    assessment ? tree : undefined,
+  );
   get("export").disabled = !hasContent(current);
   get("history").disabled = !hasContent(current) && !current.versions?.length;
   get("analyze").disabled = !text.value.trim();

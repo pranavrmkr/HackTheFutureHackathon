@@ -107,6 +107,20 @@
                 Follow-ups <span id="question-count"></span>
               </button>
             </div>
+            <div id="readiness" hidden>
+              <strong id="coverage"></strong>
+              <progress
+                id="completion"
+                aria-label="Requirements complete"
+                max="100"
+              ></progress>
+              <p id="remaining"></p>
+              <div id="conflicts" role="status"></div>
+              <small
+                >Counts confirmed checklist items and active answers, including
+                inferred details. Feasibility is assessed separately.</small
+              >
+            </div>
             <div id="feature-checks"></div>
             <p id="progress" role="status"></p>
             <div id="items"></div>
