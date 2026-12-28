@@ -19,6 +19,7 @@ import {
   topics,
 } from "./briefs.js";
 import { applyAnalysis, invalidateAnalysis } from "./analysis.js";
+import { needsAnswer, showQuestions } from "./questions.js";
 
 const icons = {
   ScanText,
@@ -70,9 +71,8 @@ function updateProgress() {
   const checked = current.review.filter(
     (item) => item.status !== statuses[0],
   ).length;
-  const questions = current.review.filter((item) =>
-    ["Unclear", "Missing"].includes(item.status),
-  ).length;
+  const questions = current.review.filter(needsAnswer).length;
+  get("question-count").textContent = questions ? "(" + questions + ")" : "";
   get("progress").textContent =
     checked +
     " of " +
@@ -132,6 +132,7 @@ function renderItems() {
     select.value = select.dataset.state = item.status;
     select.addEventListener("change", () => {
       item.status = select.dataset.state = select.value;
+      item.resolved = false;
       item.automatic = false;
       showSuggestion();
       save();
@@ -166,6 +167,12 @@ function renderItems() {
     result.className = "finding";
     function showSuggestion() {
       result.replaceChildren();
+      if (item.resolved) {
+        const reply = document.createElement("strong");
+        reply.textContent = "Agreed · " + item.answer;
+        result.append(reply);
+        return;
+      }
       const finding = item.suggestion;
       if (!finding) return;
       const reason = document.createElement("span");
@@ -317,6 +324,10 @@ document.addEventListener("click", (event) => {
   if (action === "new" || action === "example")
     openBrief(createBrief(action === "example"));
   if (action === "library") library();
+  if (action === "questions") {
+    dialog("Follow-up questions");
+    showQuestions(body, current, save, renderItems);
+  }
   if (action === "help") {
     dialog("How it works");
     body.append(get(action).content.cloneNode(true));

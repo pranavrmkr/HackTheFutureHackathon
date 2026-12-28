@@ -60,6 +60,50 @@ textarea {
 dialog h2 {
   font-size: 36px;
 }
+.review-heading {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.review-heading button {
+  color: var(--hover);
+  font-size: 15px;
+}
+.question {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.question label {
+  color: var(--muted);
+  font-size: 14px;
+}
+.question textarea {
+  display: block;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--ink);
+  margin-top: 6px;
+  field-sizing: content;
+  min-height: 72px;
+  max-height: 200px;
+}
+.question textarea:read-only {
+  background: var(--stone);
+}
+.question button {
+  justify-self: end;
+}
+#panel-body [role="status"]:empty {
+  display: none;
+}
+#panel-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+textarea:read-only {
+  cursor: text;
+}
 .review p {
   color: var(--muted);
   margin: 8px 0 18px;

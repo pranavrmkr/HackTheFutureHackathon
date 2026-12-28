@@ -116,4 +116,14 @@ test("a review survives switching drafts and the user can remove it", async (t) 
   click("#analyze");
   assert.equal(find('[aria-label="Timeline status"]').value, "Confirmed");
   assert.equal(find('[aria-label="Budget status"]').value, "Confirmed");
+  click('[data-action="questions"]');
+  assert.equal(find(".question strong").textContent, "Deliverables");
+  const reply = ".question label:last-of-type textarea";
+  edit(reply, "Publish the menu as a PDF.");
+  click(".question button");
+  click("#close");
+  assert.equal(find('[aria-label="Deliverables status"]').value, "Confirmed");
+  assert.match(find(".finding").textContent, /menu as a PDF/);
+  click("#analyze");
+  assert.equal(find('[aria-label="Deliverables status"]').value, "Confirmed");
 });

@@ -74,7 +74,12 @@
             </div>
           </section>
           <section class="review" aria-labelledby="review-title">
-            <h2 id="review-title" tabindex="-1">Review checklist</h2>
+            <div class="line review-heading">
+              <h2 id="review-title" tabindex="-1">Review checklist</h2>
+              <button data-action="questions">
+                Follow-ups <span id="question-count"></span>
+              </button>
+            </div>
             <p id="progress" role="status"></p>
             <div id="items"></div>
             <form id="add-topic">
@@ -100,6 +105,19 @@
       </div>
       <div id="panel-body"></div>
     </dialog>
+    <template id="follow-up">
+      <section class="question">
+        <strong></strong>
+        <label>Question<textarea rows="2"></textarea></label>
+        <label
+          >Client answer<textarea
+            rows="2"
+            placeholder="Record their reply…"
+          ></textarea>
+        </label>
+        <button class="btn primary"></button>
+      </section>
+    </template>
     <template id="help">
       <ol>
         <li>
@@ -113,8 +131,9 @@
           and correct any suggestions. Your manual choices take priority.
         </li>
         <li>
-          <strong>Write down your questions</strong>Keep notes beside each
-          topic. Open My briefs in this browser to pick up where you left off.
+          <strong>Resolve open questions</strong>Open Follow-ups to edit and
+          copy questions. Add the client’s answers and confirm each decision.
+          Use My briefs to return to saved work.
         </li>
       </ol>
       <button class="btn" data-action="example">
