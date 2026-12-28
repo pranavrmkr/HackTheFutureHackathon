@@ -1,0 +1,246 @@
+import {
+  createIcons,
+  ArrowRight,
+  ArrowUpRight,
+  FileText,
+  Folder,
+  Menu,
+  NotebookPen,
+  LockKeyhole,
+  CircleCheck,
+  CircleHelp,
+  CircleDashed,
+  Plus,
+  Upload,
+  X,
+  Trash2,
+} from "lucide";
+import {
+  createBrief,
+  notebook,
+  readText,
+  statuses,
+  hasContent,
+} from "./briefs.js";
+import "./workspace.css";
+
+const icons = {
+  ArrowRight,
+  ArrowUpRight,
+  FileText,
+  Folder,
+  Menu,
+  NotebookPen,
+  LockKeyhole,
+  CircleCheck,
+  CircleHelp,
+  CircleDashed,
+  Plus,
+  Upload,
+  X,
+  Trash2,
+};
+function renderIcons() {
+  createIcons({ icons, attrs: { "aria-hidden": "true" } });
+}
+const get = (id) => document.getElementById(id);
+const title = get("title");
+const text = get("text");
+const panel = get("panel");
+const body = get("panel-body");
+const file = get("file");
+let current = createBrief();
+let dirty = false;
+let book;
+try {
+  book = notebook(window.localStorage);
+} catch {
+  showError(
+    "Storage is unavailable. Changes will only last until you leave this page.",
+  );
+}
+
+function showError(message) {
+  get("error").textContent = message;
+}
+function wordCount() {
+  const count = text.value.match(/\S+/gu)?.length ?? 0;
+  get("count").textContent = count + (count === 1 ? " word" : " words");
+}
+
+function save() {
+  current.title = title.value;
+  current.text = text.value;
+  wordCount();
+  if (!current.id && !hasContent(current)) return;
+  try {
+    current = book.save(current);
+    dirty = false;
+    get("saved").textContent = "Saved in this browser";
+  } catch {
+    dirty = true;
+    get("saved").textContent = "Unsaved";
+    showError(
+      "Couldn’t save to browser storage. Copy your work before leaving.",
+    );
+  }
+}
+
+function renderBrief() {
+  title.value = current.title;
+  text.value = current.text;
+  wordCount();
+  get("saved").textContent = current.id
+    ? "Saved in this browser"
+    : "Saves as you type";
+  get("items").replaceChildren();
+  for (const item of current.review) {
+    const row = document.createElement("div");
+    row.className = "item";
+    const label = document.createElement("label");
+    label.className = "line";
+    label.textContent = item.topic;
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", item.topic + " status");
+    for (const status of statuses) select.add(new Option(status, status));
+    select.value = select.dataset.state = item.status;
+    select.addEventListener("change", () => {
+      item.status = select.dataset.state = select.value;
+      save();
+    });
+    label.append(select);
+    const note = document.createElement("textarea");
+    note.rows = 1;
+    note.placeholder = "Add a note or question…";
+    note.value = item.note;
+    note.setAttribute("aria-label", item.topic + " note");
+    note.addEventListener("input", () => {
+      item.note = note.value;
+      save();
+    });
+    row.append(label, note);
+    get("items").append(row);
+  }
+}
+
+function openBrief(next) {
+  if (dirty && !window.confirm("Discard changes that couldn’t be saved?"))
+    return;
+  dirty = false;
+  panel.close();
+  showError("");
+  current = next;
+  renderBrief();
+  location.hash = "workspace";
+  get("workspace").scrollIntoView();
+  title.focus({ preventScroll: true });
+}
+
+function dialog(name) {
+  get("panel-title").textContent = name;
+  body.replaceChildren();
+  if (!panel.open) panel.showModal();
+  get("close").focus();
+}
+
+function library() {
+  dialog("My briefs");
+  let entries;
+  try {
+    entries = book.list();
+  } catch {
+    body.textContent = "Browser storage is unavailable.";
+    return;
+  }
+  if (!entries.length)
+    body.textContent =
+      "Your first brief will appear here as soon as you start typing.";
+  for (const entry of entries) {
+    const row = document.createElement("div");
+    row.className = "line entry";
+    const name =
+      entry.title.trim() ||
+      entry.text.trim().slice(0, 48) ||
+      "Untitled project";
+    const open = document.createElement("button");
+    open.textContent = name;
+    const date = document.createElement("small");
+    date.textContent = new Date(entry.updated).toLocaleString();
+    open.append(date);
+    open.onclick = () => openBrief(entry);
+    const remove = document.createElement("button");
+    remove.setAttribute("aria-label", "Delete " + name);
+    const icon = document.createElement("i");
+    icon.dataset.lucide = "trash-2";
+    remove.append(icon);
+    remove.onclick = () => {
+      if (
+        !window.confirm(
+          "Delete “" + name + "” and its notes from this browser?",
+        )
+      )
+        return;
+      try {
+        book.remove(entry.id);
+      } catch {
+        body.textContent = "Couldn’t delete this brief. Please try again.";
+        return;
+      }
+      if (entry.id === current.id) {
+        dirty = false;
+        current = createBrief();
+        renderBrief();
+        showError("");
+      }
+      library();
+    };
+    row.append(open, remove);
+    body.append(row);
+  }
+  const add = document.createElement("button");
+  add.className = "btn dark";
+  add.dataset.action = "new";
+  add.textContent = "New brief";
+  body.append(add);
+  renderIcons();
+}
+
+document.addEventListener("click", (event) => {
+  if (event.target.closest("dialog a")) panel.close();
+  const action = event.target.closest("[data-action]")?.dataset.action;
+  if (action === "new" || action === "example")
+    openBrief(createBrief(action === "example"));
+  if (action === "library") library();
+  if (action === "help" || action === "menu") {
+    dialog(action === "help" ? "How it works" : "Menu");
+    body.append(get(action).content.cloneNode(true));
+    renderIcons();
+  }
+});
+get("close").onclick = () => panel.close();
+title.oninput = text.oninput = save;
+get("upload").onclick = () => file.click();
+file.onchange = async () => {
+  const selected = file.files[0];
+  if (!selected) return;
+  file.value = "";
+  showError("");
+  try {
+    if (selected.size > 512 * 1024) throw Error("Choose a file up to 512 KB.");
+    const imported = createBrief();
+    imported.text = readText(selected.name, await selected.arrayBuffer());
+    imported.title = selected.name.replace(/\.[^.]+$/, "").slice(0, 140);
+    openBrief(imported);
+    if (current === imported) save();
+  } catch (error) {
+    showError(error.message);
+  }
+};
+window.addEventListener("beforeunload", (event) => {
+  if (dirty) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+});
+renderBrief();
+renderIcons();

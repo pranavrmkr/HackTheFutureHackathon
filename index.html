@@ -1,0 +1,233 @@
+<!doctype html>
+<html
+  lang="en"
+  data-type="software"
+  data-radius="soft"
+  data-buttons="arrow"
+  data-motion
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>BriefReady | Project brief review notebook</title>
+    <meta
+      name="description"
+      content="Review a project brief, mark unclear requirements and keep your questions alongside the original text."
+    />
+    <meta name="theme-color" content="#F7F5F0" />
+    <meta name="site-kind" content="software" />
+    <meta name="page-type" content="software" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="BriefReady | Project brief review notebook"
+    />
+    <meta
+      property="og:description"
+      content="Keep your project brief and the questions you still need to ask in one place."
+    />
+    <meta property="og:image" content="/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <header class="nav nav--centre">
+      <div class="wrap">
+        <a class="skip-link" href="#workspace">Skip to workspace</a>
+        <a class="brand" href="#top"
+          ><img src="/mark.svg" width="34" height="36" alt="" />BriefReady</a
+        >
+        <nav aria-label="Main">
+          <button data-action="help">How it works</button>
+          <button data-action="library">
+            <i data-lucide="folder"></i>My briefs
+          </button>
+        </nav>
+        <a class="btn dark" href="#workspace"
+          >Open workspace <i data-lucide="arrow-up-right"></i
+        ></a>
+        <button
+          class="mobile"
+          data-action="menu"
+          aria-label="Open menu"
+          aria-haspopup="dialog"
+        >
+          <i data-lucide="menu"></i>
+        </button>
+      </div>
+    </header>
+    <main id="top">
+      <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+        <div class="wrap">
+          <div class="hero-text hero__grid">
+            <div class="hero__text">
+              <p class="eyebrow">
+                <i data-lucide="notebook-pen"></i>Project brief review
+              </p>
+              <h1 id="hero-h">
+                Spot the gaps in<br />your
+                <em
+                  >brief.<svg
+                    aria-hidden="true"
+                    viewBox="0 0 210 23"
+                    fill="none"
+                  >
+                    <path
+                      d="M3 15Q89 -3 206 8Q143 5 48 20"
+                      stroke="currentColor"
+                      stroke-width="4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    /></svg
+                ></em>
+              </h1>
+              <p class="hero__lead">
+                Review client requirements, flag unclear details, and pin down
+                what’s missing before you start work.
+              </p>
+              <div class="btn-row">
+                <button class="btn btn--primary" data-action="new">
+                  Review a brief <i data-lucide="arrow-right"></i>
+                </button>
+                <button class="btn btn--secondary" data-action="example">
+                  <i data-lucide="file-text"></i>Try an example
+                </button>
+              </div>
+              <p class="privacy">
+                <i data-lucide="lock-keyhole"></i>Your briefs stay in this
+                browser.
+              </p>
+            </div>
+            <div class="hero__media" data-visual>
+              <article class="sheet" aria-label="Annotated café website brief">
+                <div class="ribbon" aria-hidden="true"></div>
+                <div class="doc-head">
+                  <div>
+                    <span class="meta">Project brief &nbsp;/&nbsp; 01</span>
+                    <h2>Website redesign</h2>
+                    <p>Neighbourhood café</p>
+                  </div>
+                  <img src="/src/cafe.svg" width="205" height="142" alt="" />
+                </div>
+                <div class="row confirmed">
+                  <span class="status"
+                    ><i data-lucide="circle-check"></i>Confirmed</span
+                  >
+                  <p>Build a <mark>three-page website</mark> for the café.</p>
+                </div>
+                <div class="row unclear">
+                  <span class="status"
+                    ><i data-lucide="circle-help"></i>Unclear</span
+                  >
+                  <p>Launch <mark>early next month.</mark></p>
+                  <span class="annotation"
+                    ><svg viewBox="0 0 80 46" aria-hidden="true">
+                      <path
+                        d="M77 37Q29 48 6 7M7 24 5 5 24 10"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.3"
+                        stroke-linejoin="round"
+                        stroke-linecap="round"
+                      /></svg
+                    >Which date?</span
+                  >
+                </div>
+                <div class="row missing">
+                  <span class="status"
+                    ><i data-lucide="circle-dashed"></i>Missing</span
+                  >
+                  <p>Budget <span class="blank"></span></p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section
+        id="workspace"
+        class="section"
+        aria-labelledby="workspace-title"
+        tabindex="-1"
+      >
+        <div class="wrap">
+          <div class="toolbar">
+            <h2 id="workspace-title">Your workspace</h2>
+            <button class="btn btn--secondary" data-action="new">
+              <i data-lucide="plus"></i>New brief
+            </button>
+          </div>
+          <div class="app-frame">
+            <section class="editor" aria-label="Brief editor">
+              <label for="title">Project name</label>
+              <input
+                id="title"
+                placeholder="Untitled project"
+                maxlength="140"
+              />
+              <div class="line">
+                <label for="text">Project brief</label>
+                <button id="upload">
+                  <i data-lucide="upload"></i>Import .txt or .md
+                </button>
+                <input type="file" hidden id="file" accept=".txt,.md" />
+              </div>
+              <textarea
+                id="text"
+                placeholder="Paste your client’s email, project notes, or requirements here…"
+              ></textarea>
+              <p class="error" role="alert" id="error"></p>
+              <div class="line">
+                <span id="count"></span><span role="status" id="saved"></span>
+              </div>
+            </section>
+            <section class="review" aria-labelledby="review-title">
+              <h3 id="review-title">Review checklist</h3>
+              <p>Set a status and note what you still need to ask.</p>
+              <div id="items"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+    <dialog id="panel" aria-labelledby="panel-title">
+      <div class="line">
+        <h2 id="panel-title"></h2>
+        <button id="close" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div id="panel-body"></div>
+    </dialog>
+    <template id="help">
+      <ol>
+        <li>
+          <strong>Add a brief</strong>Paste the client’s message or import a
+          plain text or Markdown file up to 512 KB.
+        </li>
+        <li>
+          <strong>Check the requirements</strong>Read through the four topics.
+          Mark a detail confirmed if it’s specific, unclear if it needs a
+          decision, or missing if the brief leaves it out.
+        </li>
+        <li>
+          <strong>Write down your questions</strong>Keep notes beside each
+          topic. Open My briefs in this browser to pick up where you left off.
+        </li>
+      </ol>
+      <button class="btn btn--primary" data-action="example">
+        Try an example <i data-lucide="arrow-right"></i>
+      </button>
+    </template>
+    <template id="menu">
+      <button data-action="help">How it works</button>
+      <button data-action="library">My briefs</button>
+      <a class="btn dark" href="#workspace"
+        >Open workspace <i data-lucide="arrow-up-right"></i
+      ></a>
+    </template>
+  </body>
+</html>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 205 142" fill="none" stroke="#33322d" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65">
+  <defs>
+    <path id="leaf" d="M0 0q-11-5-10-13Q-2-11 0 0Zm0 0Q0-13 7-17Q9-9 0 0Z"/>
+    <g id="plant"><path d="m-10 0 4 15 12 .5L10 0Z" fill="#fff"/><path d="m-6 3 2 8m1-7 1 4M0 0l-2-25"/><use href="#leaf" y="-15"/><use href="#leaf" y="-5" transform="rotate(26)"/><use href="#leaf" y="-2" transform="rotate(-30)"/></g>
+    <g id="scallop"><path d="M0 0v5q6 9 13 0V0"/></g>
+  </defs>
+  <path d="m3 130 35-2 69 1 87-2m-178 6 68-1m44 0 71-2m-148 6 57-1m-76-10L33 20l122-3 2 109M29 20l129-3-1-5-127 3Z"/>
+  <path d="m37 36 1-13 112-2 .5 13M37 66v57l72-1-1-57M42 68l1 38 59-1-1-39M68 67v38m5-38 1 38m38 20-1-60m4 1 2 58 31-1-2-57m-26 2 1 35 22-.5-.5-34Z"/>
+  <path d="m46 75 7-7m-7 14 12-12m23 12 10-12m-6 13 12-12m29 9 8-10m-6 13 7-7m-15 34 1 9 23-1-.5-9Zm-5-18h5M40 111l66-1m-70 16 122-1" stroke-width="1.1"/>
+  <path d="m23 55 12-18 117-3 14 18-143 3" fill="white"/>
+  <path d="m23 55 12-18h10L36 55m13-.5L55 37h11l-4 17m13 0 2-18h11v18m13-1-2-17 11-.5 4 17.5m13 0-7-18 11-.5 9 18m13 0-11-18 10-.5 14 18" stroke="#D95D39" fill="#D95D39"/>
+  <g transform="translate(23 55) rotate(-1.2)" stroke="#33322d">
+    <use href="#scallop" fill="#D95D39"/><use href="#scallop" x="13" fill="#fff"/><use href="#scallop" x="26" fill="#D95D39"/><use href="#scallop" x="39" fill="#fff"/><use href="#scallop" x="52" fill="#D95D39"/><use href="#scallop" x="65" fill="#fff"/><use href="#scallop" x="78" fill="#D95D39"/><use href="#scallop" x="91" fill="#fff"/><use href="#scallop" x="104" fill="#D95D39"/><use href="#scallop" x="117" fill="#fff"/><use href="#scallop" x="130" fill="#D95D39"/>
+  </g>
+  <path d="m22 55 13-18 117-3 14 18Zm29 35h11q-2 12-10 2m10-1q7 0 0 4m-12 3h14m-7-11q-3-2 0-5m17-57q-7-2-6 4t7 1m4 1 3-7 4 7m-5-2h4m6 2v-7l6-.3m-5 4 4-.5m11-4-5 .4.5 7 5-.4m-5-3 4-.5m-3-5 2-1"/>
+  <use href="#plant" x="24" y="113"/><use href="#plant" x="176" y="112"/>
+  <path d="m79 128 5-30 19-1 6 30m-29-3 19-1 4-26-19 1-5 30m8-25 11-1-3 17-11 .5Z" fill="#fff"/><path d="m89 107 6-.5m-7 4 5-.3m-5 4h5m-86 11h8m163 10h-11" stroke-width="1.2"/>
+</svg>
