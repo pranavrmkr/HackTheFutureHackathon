@@ -27,7 +27,7 @@ label {
 .editor .line button {
   font-size: 14px;
 }
-.editor .line:last-child {
+.metadata {
   font: 13px var(--mono);
   color: var(--muted);
 }
@@ -76,7 +76,7 @@ dialog h2 {
 .item .line {
   gap: 8px;
 }
-.item button {
+.item .line button {
   width: 36px;
   flex-shrink: 0;
 }
@@ -88,11 +88,50 @@ dialog h2 {
 #add-topic input {
   min-width: 0;
 }
-#add-topic button {
+.primary {
   background: var(--hover);
 }
-#add-topic button:hover {
+.primary:hover {
   background: var(--ink);
+}
+.analysis-actions {
+  margin-top: 8px;
+}
+.analysis-actions span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.analysis-actions button {
+  flex-shrink: 0;
+}
+.btn:disabled {
+  background: var(--stone);
+  color: var(--muted);
+  cursor: default;
+}
+.finding:not(:empty) {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.finding button {
+  min-height: 36px;
+  justify-content: flex-start;
+  text-align: left;
+  border-left: 2px solid var(--olive);
+  background: var(--bg);
+  padding: 6px 10px;
+  color: var(--ink);
+  font-weight: 400;
+}
+.finding button:hover {
+  color: var(--hover);
+}
+#review-title:focus {
+  outline: none;
 }
 .item textarea {
   display: block;
@@ -206,6 +245,10 @@ dialog strong {
   .editor .line button {
     font-size: 13px;
     gap: 4px;
+  }
+  .analysis-actions button {
+    width: 100%;
+    margin-top: 8px;
   }
   #workspace {
     padding-top: 18px;

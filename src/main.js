@@ -1,4 +1,5 @@
 import {
+  ScanText,
   createIcons,
   ArrowRight,
   FileText,
@@ -17,8 +18,10 @@ import {
   hasContent,
   topics,
 } from "./briefs.js";
+import { applyAnalysis, invalidateAnalysis } from "./analysis.js";
 
 const icons = {
+  ScanText,
   ArrowRight,
   FileText,
   Folder,
@@ -58,6 +61,12 @@ function wordCount() {
 }
 
 function updateProgress() {
+  get("analyze").disabled = !text.value.trim();
+  get("analysis-status").textContent = current.analyzed
+    ? "Suggestions from local rules. Check the source text."
+    : current.analyzed === false
+      ? "Brief changed. Run the checks again."
+      : "Checks run in this browser.";
   const checked = current.review.filter(
     (item) => item.status !== statuses[0],
   ).length;
@@ -104,6 +113,10 @@ function renderBrief() {
     : current.id
       ? "Saved in this browser"
       : "Saves as you type";
+  renderItems();
+}
+
+function renderItems() {
   get("items").replaceChildren();
   for (const item of current.review) {
     const row = document.createElement("div");
@@ -119,6 +132,8 @@ function renderBrief() {
     select.value = select.dataset.state = item.status;
     select.addEventListener("change", () => {
       item.status = select.dataset.state = select.value;
+      item.automatic = false;
+      showSuggestion();
       save();
     });
     label.append(select);
@@ -147,13 +162,49 @@ function renderBrief() {
       item.note = note.value;
       save();
     });
-    row.append(label, note);
+    const result = document.createElement("div");
+    result.className = "finding";
+    function showSuggestion() {
+      result.replaceChildren();
+      const finding = item.suggestion;
+      if (!finding) return;
+      const reason = document.createElement("span");
+      reason.textContent =
+        (item.automatic ? "" : "Suggested " + finding.status + ". ") +
+        finding.reason;
+      result.append(reason);
+      if (finding.start !== undefined) {
+        const quote = document.createElement("button");
+        const excerpt = current.text.slice(finding.start, finding.end);
+        quote.textContent =
+          "“" +
+          (excerpt.length > 125 ? excerpt.slice(0, 122) + "…" : excerpt) +
+          "”";
+        quote.title = "Select source in brief";
+        quote.onclick = () => {
+          text.focus();
+          text.setSelectionRange(finding.start, finding.end);
+          text.scrollIntoView({ block: "center" });
+        };
+        result.append(quote);
+      }
+    }
+    showSuggestion();
+    row.append(label, result, note);
     get("items").append(row);
   }
   renderIcons();
 }
 
 const topic = get("topic");
+get("analyze").onclick = () => {
+  if (!text.value.trim()) return;
+  applyAnalysis(current);
+  save();
+  renderItems();
+  get("review-title").focus({ preventScroll: true });
+  get("review-title").scrollIntoView({ block: "nearest" });
+};
 topic.oninput = () => topic.setCustomValidity("");
 get("add-topic").onsubmit = (event) => {
   event.preventDefault();
@@ -173,6 +224,7 @@ get("add-topic").onsubmit = (event) => {
     return;
   }
   current.review.push({ topic: value, status: statuses[0], note: "" });
+  if (current.analyzed) applyAnalysis(current);
   save();
   renderBrief();
   get("items").lastElementChild.querySelector("select").focus();
@@ -272,7 +324,14 @@ document.addEventListener("click", (event) => {
   }
 });
 get("close").onclick = () => panel.close();
-title.oninput = text.oninput = save;
+title.oninput = save;
+text.oninput = () => {
+  if (current.analyzed) {
+    invalidateAnalysis(current);
+    renderItems();
+  }
+  save();
+};
 get("upload").onclick = () => file.click();
 file.onchange = async () => {
   const selected = file.files[0];

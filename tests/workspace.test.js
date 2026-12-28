@@ -99,4 +99,21 @@ test("a review survives switching drafts and the user can remove it", async (t) 
   assert.equal(find("#title").value, "Overview");
   assert.equal(find("#text").value, "Brief text");
   assert.equal(window.localStorage.length, 2);
+  edit("#text", "Build an app. Deadline TBD. Approved by Morgan.");
+  click("#analyze");
+  assert.equal(find('[aria-label="Budget status"]').value, "Missing");
+  assert.equal(find('[aria-label="Timeline status"]').value, "Unclear");
+  click(".finding button");
+  const editor = find("#text");
+  assert.equal(
+    editor.value.slice(editor.selectionStart, editor.selectionEnd),
+    "Build an app.",
+  );
+  edit('[aria-label="Budget status"]', "Confirmed", "change");
+  edit("#text", "Launch on June 21.");
+  assert.equal(find(".finding button"), null);
+  assert.equal(find('[aria-label="Timeline status"]').value, "Unreviewed");
+  click("#analyze");
+  assert.equal(find('[aria-label="Timeline status"]').value, "Confirmed");
+  assert.equal(find('[aria-label="Budget status"]').value, "Confirmed");
 });

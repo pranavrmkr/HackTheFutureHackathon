@@ -61,12 +61,20 @@
               placeholder="Paste your client’s email, project notes, or requirements here…"
             ></textarea>
             <p class="error" role="alert" id="error"></p>
-            <div class="line">
+            <div class="line metadata">
               <span id="count"></span><span role="status" id="saved"></span>
+            </div>
+            <div class="line analysis-actions">
+              <span id="analysis-status" role="status"
+                >Checks run in this browser.</span
+              >
+              <button class="btn primary" id="analyze">
+                <i data-lucide="scan-text"></i>Analyze brief
+              </button>
             </div>
           </section>
           <section class="review" aria-labelledby="review-title">
-            <h2 id="review-title">Review checklist</h2>
+            <h2 id="review-title" tabindex="-1">Review checklist</h2>
             <p id="progress" role="status"></p>
             <div id="items"></div>
             <form id="add-topic">
@@ -100,8 +108,9 @@
         </li>
         <li>
           <strong>Check the requirements</strong>Add any topics specific to your
-          project. Mark a detail confirmed if it’s specific, unclear if it needs
-          a decision, or missing if the brief leaves it out.
+          project, then choose Analyze brief. Local rules look for English
+          phrases, dates, amounts and custom topic names. Check the source text
+          and correct any suggestions. Your manual choices take priority.
         </li>
         <li>
           <strong>Write down your questions</strong>Keep notes beside each
