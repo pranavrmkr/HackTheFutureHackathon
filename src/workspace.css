@@ -1,6 +1,30 @@
 #workspace {
   padding: 32px 0;
 }
+#gemini {
+  align-self: flex-end;
+  font-size: 14px;
+}
+#panel-body [hidden] {
+  display: none;
+}
+.gemini-results {
+  margin-bottom: 20px;
+}
+.gemini-results label {
+  align-items: start;
+  overflow-wrap: anywhere;
+  font-weight: 400;
+}
+.gemini-results small {
+  display: block;
+  color: var(--muted);
+  margin: 4px 0;
+  font-size: 14px;
+}
+.gemini-results input {
+  flex-shrink: 0;
+}
 #readiness {
   margin-block: 12px 20px;
   overflow-wrap: anywhere;

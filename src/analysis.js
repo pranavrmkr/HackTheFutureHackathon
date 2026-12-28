@@ -149,6 +149,7 @@ export function applyAnalysis(brief) {
     brief.review.map((row) => row.topic),
   );
   brief.review.forEach((row, index) => {
+    if (row.gemini && row.suggestion) return;
     row.suggestion = suggestions[index];
     if (row.status === "Unreviewed" || row.automatic) {
       row.status = row.suggestion.status;
@@ -160,6 +161,11 @@ export function applyAnalysis(brief) {
 
 export function invalidateAnalysis(brief) {
   for (const row of brief.review) {
+    if (row.gemini) {
+      delete row.gemini;
+      delete row.conflict;
+      if (!row.resolved && row.status === "Unclear") row.status = "Unreviewed";
+    }
     if (row.automatic) row.status = "Unreviewed";
     delete row.suggestion;
     delete row.automatic;

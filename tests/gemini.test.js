@@ -2,6 +2,53 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import { createHandler } from "../api/question.js";
+import { proposals } from "../src/gemini.js";
+import { createBrief } from "../src/briefs.js";
+import { applyAnalysis, invalidateAnalysis } from "../src/analysis.js";
+import { assess } from "../src/assessment.js";
+
+test("analysis only returns sourced suggestions and preserves existing decisions", async () => {
+  const brief = createBrief();
+  brief.text = "Allow daily rentals with hourly late fees.";
+  const item = {
+    topic: "Late returns",
+    quote: "hourly late fees",
+    question: "How long is the grace period?",
+    conflict: true,
+  };
+  const handler = createHandler("dummy", async (url, options) => {
+    assert.equal(
+      JSON.parse(options.body).generationConfig.responseMimeType,
+      "application/json",
+    );
+    const text = JSON.stringify({
+      requirements: [
+        item,
+        { ...item, quote: "invented" },
+        { ...item, topic: "Budget" },
+      ],
+    });
+    return Response.json({
+      candidates: [{ finishReason: "STOP", content: { parts: [{ text }] } }],
+    });
+  });
+  const res = await request(handler, "", {
+    body: { mode: "analysis", context: brief.text },
+  });
+  assert.equal(res.data.requirements.length, 2);
+  const rows = proposals(brief, res.data.requirements);
+  assert.equal(rows.length, 1);
+  brief.review.push(...rows);
+  applyAnalysis(brief);
+  assert.equal(
+    brief.review.at(-1).suggestion.start,
+    brief.text.indexOf(item.quote),
+  );
+  assert.equal(assess(brief).clashes.length, 1);
+  assert.equal(proposals(brief, [item]).length, 0);
+  invalidateAnalysis(brief);
+  assert.equal(assess(brief).clashes.length, 0);
+});
 
 async function request(handler, context, overrides = {}) {
   const req = Object.assign(

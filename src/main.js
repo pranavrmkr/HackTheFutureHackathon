@@ -34,6 +34,7 @@ import {
 import { renderTree } from "./tree.js";
 import { showInterview } from "./interview-ui.js";
 import { assess } from "./assessment.js";
+import { showAnalysis } from "./gemini.js";
 
 const icons = {
   Download,
@@ -147,10 +148,11 @@ function updateProgress() {
   get("export").disabled = !hasContent(current);
   get("history").disabled = !hasContent(current) && !current.versions?.length;
   get("analyze").disabled = !text.value.trim();
+  get("gemini").disabled = get("analyze").disabled;
   announce(
     "analysis-status",
     current.analyzed
-      ? "Suggestions from local rules. Check the source text."
+      ? "Check suggestions against the source text."
       : current.analyzed === false
         ? "Brief changed. Run the checks again."
         : "Checks run in this browser.",
@@ -271,9 +273,10 @@ function renderItems() {
       const finding = item.suggestion;
       if (!finding) return;
       const reason = document.createElement("span");
-      reason.textContent =
-        (item.automatic ? "" : "Suggested " + finding.status + ". ") +
-        finding.reason;
+      reason.textContent = item.gemini
+        ? finding.reason + " " + item.question
+        : (item.automatic ? "" : "Suggested " + finding.status + ". ") +
+          finding.reason;
       result.append(reason);
       if (finding.start !== undefined) {
         const quote = document.createElement("button");
@@ -435,6 +438,24 @@ document.addEventListener("click", (event) => {
   if (action === "new" || action === "example")
     openBrief(createBrief(action === "example"));
   if (action === "library") library();
+  if (action === "gemini") {
+    if (!current.analyzed) {
+      applyAnalysis(current);
+      inferAnswers(current);
+      save();
+      renderItems();
+    }
+    dialog("Gemini review");
+    showAnalysis(body, current, (rows) => {
+      current.review.push(...rows);
+      save();
+      renderItems();
+      panel.close();
+      get("items")
+        .children[current.review.length - rows.length]?.querySelector("select")
+        .focus();
+    });
+  }
   if (action === "export") {
     dialog("Export brief");
     showExport(body, current);
