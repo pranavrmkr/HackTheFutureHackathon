@@ -6,6 +6,7 @@ import {
   addFollowUp,
   setAnswer,
   inferAnswers,
+  validInterview,
 } from "../src/interview.js";
 import { createBrief } from "../src/briefs.js";
 import { applyAnalysis } from "../src/analysis.js";
@@ -74,4 +75,40 @@ test("source evidence skips known answers and preserves corrections", () => {
   inferAnswers(brief);
   assert.equal(tree.answers.payment, "Offline");
   assert.equal(tree.answers.gateway, undefined);
+});
+
+test("payment terms stay separate from project costs and delivery", () => {
+  const brief = createBrief();
+  brief.text =
+    "Online payments by UPI. Charge a 2.5% extra fee. Refunds within 14 days. Charge $5 per order.";
+  applyAnalysis(brief);
+  const tree = inferAnswers(brief);
+  assert.equal(tree.answers.budget, undefined);
+  assert.equal(tree.answers.days, undefined);
+  assert.equal(tree.answers.feePercent, 2.5);
+  assert.equal(tree.answers.refundDays, 14);
+  brief.text += " Budget $1000. Deadline 2027-06-01.";
+  applyAnalysis(brief);
+  inferAnswers(brief);
+  assert.equal(tree.answers.budget, 1000);
+  assert.equal(tree.answers.currency, "USD");
+  assert.equal(tree.answers.deadline, "2027-06-01");
+  setAnswer(tree, "rate", 15);
+  setAnswer(tree, "currency", "INR");
+  inferAnswers(brief);
+  assert.equal(tree.answers.budget, undefined);
+  assert.equal(tree.answers.rate, undefined);
+});
+
+test("invalid custom links and estimates are rejected before opening a draft", () => {
+  const tree = newInterview();
+  setAnswer(tree, "features", ["Other"]);
+  const id = addFollowUp(tree, "features", "How should an order be tracked?");
+  assert.equal(validInterview(tree), true);
+  assert.equal(
+    validInterview({ ...tree, estimates: { Dashboard: -3 } }),
+    false,
+  );
+  tree.extra[0].parent = id;
+  assert.equal(validInterview(tree), false);
 });

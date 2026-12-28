@@ -1,3 +1,5 @@
+import { validInterview } from "./interview.js";
+
 export const topics = ["Deliverables", "Timeline", "Budget", "Approval"];
 export const statuses = ["Unreviewed", "Confirmed", "Unclear", "Missing"];
 
@@ -56,6 +58,7 @@ function validState(entry) {
   return (
     typeof entry?.title === "string" &&
     typeof entry.text === "string" &&
+    (entry.interview === undefined || validInterview(entry.interview)) &&
     Array.isArray(entry.review) &&
     entry.review.length >= topics.length &&
     entry.review.every(

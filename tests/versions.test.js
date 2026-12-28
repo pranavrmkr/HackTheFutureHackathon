@@ -3,6 +3,23 @@ import assert from "node:assert/strict";
 import { createBrief } from "../src/briefs.js";
 import { restoreVersion, saveVersion } from "../src/versions.js";
 import { applyAnalysis } from "../src/analysis.js";
+import { newInterview, setAnswer } from "../src/interview.js";
+
+test("restoring a plan keeps its branch answers and estimates together", () => {
+  const brief = createBrief();
+  const old = saveVersion(brief, "Before interview");
+  brief.interview = newInterview();
+  setAnswer(brief.interview, "features", ["Payments"]);
+  setAnswer(brief.interview, "payment", "Online");
+  brief.interview.estimates = { "Online checkout": 28 };
+  const draft = saveVersion(brief, "Payments");
+  setAnswer(draft.interview, "payment", "Offline");
+  draft.interview.estimates["Online checkout"] = 16;
+  const restored = restoreVersion(draft, draft.versions[0]);
+  assert.equal(restored.interview.answers.payment, "Online");
+  assert.equal(restored.interview.estimates["Online checkout"], 28);
+  assert.equal(restoreVersion(restored, old.versions[0]).interview, undefined);
+});
 
 test("saving and restoring keeps notes, analysis and the intervening draft independent", () => {
   const brief = createBrief(true);

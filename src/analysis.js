@@ -57,10 +57,17 @@ function classify(topic, line) {
       )
     )
       clear = false;
+    // Customer payment terms and return windows are not project constraints.
+    if (
+      topic === "Timeline" &&
+      !mentioned &&
+      /\b(?:refunds?|returns?|trial|retention|warranty)\b/i.test(line)
+    )
+      return;
     if (
       topic === "Budget" &&
-      !mentioned &&
-      /\b(?:per (?:month|item|hour)|subscription|ticket|revenue|retail)\b/i.test(
+      !/\b(?:budget|funding|project cost)\b/i.test(line) &&
+      /\b(?:per (?:month|item|hour|order|transaction)|subscription|ticket|revenue|retail|surcharges?|processing fees?|extra fees?|refunds?)\b/i.test(
         line,
       )
     )

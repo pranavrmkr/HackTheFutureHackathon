@@ -30,6 +30,10 @@ function editor(q, submit, skip, back) {
   const title = heading(q.prompt);
   title.id = "question-prompt";
   form.append(title);
+  if (["currency", "currencyName"].includes(q.id) && q.answer !== undefined)
+    form.append(
+      el("p", "Changing currency clears the amounts in the previous currency."),
+    );
   form.setAttribute("aria-labelledby", title.id);
   let read;
   if (q.options) {

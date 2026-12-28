@@ -342,6 +342,40 @@ export const planning = [
 export function newInterview() {
   return { answers: {}, inferred: [], extra: [] };
 }
+
+// Validate the saved structure before traversing user-defined parent links.
+export function validInterview(tree) {
+  if (
+    !tree?.answers ||
+    typeof tree.answers !== "object" ||
+    Array.isArray(tree.answers) ||
+    !Array.isArray(tree.inferred) ||
+    !Array.isArray(tree.extra) ||
+    tree.extra.length > 24
+  )
+    return false;
+  const ids = new Set();
+  for (const q of tree.extra) {
+    if (
+      typeof q?.id !== "string" ||
+      !/^ai-[a-f0-9-]{36}$/.test(q.id) ||
+      ids.has(q.id) ||
+      typeof q.prompt !== "string" ||
+      typeof q.parent !== "string" ||
+      (q.parent.startsWith("ai-") && !ids.has(q.parent))
+    )
+      return false;
+    ids.add(q.id);
+  }
+  const rows = questions(tree);
+  return (
+    rows.every((q) => q.answer === undefined || validAnswer(q, q.answer)) &&
+    tree.extra.every((q) => rows.some((row) => q.id === row.id)) &&
+    Object.values(tree.estimates ?? {}).every(
+      (n) => Number.isFinite(n) && n >= 0 && n <= 1000000,
+    )
+  );
+}
 function enabled(when, value) {
   if (!when) return true;
   return [when].flat().some((v) => [value].flat().includes(v));
@@ -424,6 +458,14 @@ export function setAnswer(tree, id, value) {
   if (!node || !validAnswer(node, value))
     throw Error("Choose a valid answer before continuing.");
   if (JSON.stringify(node.answer) !== JSON.stringify(value)) {
+    if (
+      ["currency", "currencyName"].includes(id) &&
+      node.answer !== undefined
+    ) {
+      for (const key of ["budget", "rate", "overhead", "fixedFee"])
+        delete tree.answers[key];
+      if (tree.answers.feeType === "Fixed") delete tree.answers.gatewayReady;
+    }
     // Generated prompts are tied to a particular answer, even if their parent stays visible.
     tree.extra = tree.extra.filter((q) => q.parent !== id);
     if (id.startsWith("ai-")) delete tree.answers[id + "-hours"];
@@ -434,6 +476,8 @@ export function setAnswer(tree, id, value) {
       delete tree.answers.gatewayReady;
   }
   tree.answers[id] = value;
+  if (["budget", "rate", "overhead", "fixedFee"].includes(id))
+    tree.inferred = tree.inferred.filter((key) => key !== "currency");
   // A saved child confirms the inferred choices that made it reachable.
   for (let q = node; q; q = before.find((row) => row.id === q.parent))
     tree.inferred = tree.inferred.filter((key) => key !== q.id);
@@ -491,8 +535,13 @@ export function inferAnswers(brief) {
       .map((row) => row.topic + ": " + row.answer),
   ].join("\n");
   const positive = source
-    .split(/[\n.!?;,]+|\s+but\s+|\s+and\s+no\s+(?=extra fees)/i)
-    .filter((s) => !/\b(no|not|never|without|exclude|maybe|tbd)\b/i.test(s))
+    .split(/[\n!?;,]+|\.(?!\d)|\s+(?:but|and)\s+(?=no\b)/i)
+    .filter(
+      (s) =>
+        !/\b(no|not|never|without|exclude|maybe|tbd|undecided|possibly|unsure)\b/i.test(
+          s,
+        ),
+    )
     .join("\n");
   const matches = (pairs) =>
     pairs.filter(([, re]) => re.test(positive)).map(([key]) => key);
@@ -544,6 +593,27 @@ export function inferAnswers(brief) {
   };
   const timeline = brief.review.find((r) => r.topic === "Timeline");
   const budget = brief.review.find((r) => r.topic === "Budget");
+  const percentage = positive.match(
+    /\b(\d+(?:\.\d{1,2})?)\s*%\s+(?:(?:extra|additional|processing|convenience)\s+)?(?:fee|surcharge)\b/i,
+  );
+  if (
+    percentage &&
+    !values.fees &&
+    !positive.includes(" or ") &&
+    Number(percentage[1]) > 0 &&
+    Number(percentage[1]) <= 100
+  ) {
+    values.fees = "Yes";
+    values.feeType = "Percentage";
+    values.feePercent = Number(percentage[1]);
+  }
+  const window = positive.match(
+    /\brefunds?\s+(?:allowed\s+)?within\s+(\d+)\s+days?\b/i,
+  );
+  if (window && !values.refunds) {
+    values.refunds = "Yes";
+    values.refundDays = Number(window[1]);
+  }
   function evidence(row) {
     if (row?.status !== "Confirmed") return "";
     if (row.resolved) return row.answer;
@@ -553,7 +623,15 @@ export function inferAnswers(brief) {
   const days = evidence(timeline).match(
     /\b(\d+)\s+(?:working |business )?days?\b/i,
   );
-  if (days) {
+  const deadline = evidence(timeline).match(/\b(\d{4}-\d{2}-\d{2})\b/);
+  if (
+    deadline &&
+    validAnswer({ type: "date" }, deadline[1]) &&
+    !/\bstart/i.test(evidence(timeline))
+  ) {
+    values.schedule = "Start and deadline";
+    values.deadline = deadline[1];
+  } else if (days) {
     values.schedule = "Working days";
     values.days = Number(days[1]);
   }
@@ -563,11 +641,13 @@ export function inferAnswers(brief) {
   if (amount) {
     const currency = (amount[1] || amount[6]).toUpperCase();
     values.currency =
-      { "₹": "INR", "£": "GBP", "€": "EUR" }[currency] ?? currency;
-    values.budget =
-      Number((amount[2] || amount[4]).replaceAll(",", "")) *
-      ({ k: 1000, m: 1000000 }[(amount[3] || amount[5] || "").toLowerCase()] ??
-        1);
+      { "₹": "INR", "£": "GBP", "€": "EUR", $: "USD" }[currency] ?? currency;
+    if (!tree.answers.currency || tree.answers.currency === values.currency)
+      values.budget =
+        Number((amount[2] || amount[4]).replaceAll(",", "")) *
+        ({ k: 1000, m: 1000000 }[
+          (amount[3] || amount[5] || "").toLowerCase()
+        ] ?? 1);
   }
   for (const [id, value] of Object.entries(values)) {
     const node = questions(tree).find((q) => q.id === id);
@@ -578,9 +658,15 @@ export function inferAnswers(brief) {
   }
   prune(tree);
   if (
-    ["methods", "fees", "refunds", "gateway"].some(
-      (id) => JSON.stringify(old[id]) !== JSON.stringify(tree.answers[id]),
-    )
+    [
+      "methods",
+      "fees",
+      "feeType",
+      "feePercent",
+      "refunds",
+      "refundDays",
+      "gateway",
+    ].some((id) => JSON.stringify(old[id]) !== JSON.stringify(tree.answers[id]))
   )
     delete tree.answers.gatewayReady;
   return tree;
