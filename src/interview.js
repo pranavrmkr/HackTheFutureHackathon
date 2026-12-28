@@ -123,6 +123,13 @@ const payments = choose(
         ),
       ]),
     ),
+    online(
+      yesNo(
+        "gatewayReady",
+        "Gateway readiness",
+        "Is the merchant account approved for the selected methods, fees and refund policy?",
+      ),
+    ),
     when(
       ["Offline", "Both"],
       many(
@@ -350,18 +357,23 @@ export function questions(tree) {
       if (enabled(child.when, answer))
         visit(
           child,
-          child.id === "features"
-            ? "Scope"
-            : node.id === "features"
-              ? child.when
-              : section,
+          node.id === "features" ? child.when : section,
           node.id,
           depth + 1,
         );
     }
     for (const follow of tree.extra.filter((q) => q.parent === node.id)) {
       visit(
-        free(follow.id, "AI follow-up", follow.prompt),
+        {
+          ...free(follow.id, "Follow-up", follow.prompt),
+          children: [
+            number(
+              follow.id + "-hours",
+              "Follow-up effort",
+              "How many extra person-hours does this answer add? Enter 0 if already covered.",
+            ),
+          ],
+        },
         section,
         node.id,
         depth + 1,
@@ -414,13 +426,31 @@ export function setAnswer(tree, id, value) {
   if (JSON.stringify(node.answer) !== JSON.stringify(value)) {
     // Generated prompts are tied to a particular answer, even if their parent stays visible.
     tree.extra = tree.extra.filter((q) => q.parent !== id);
+    if (id.startsWith("ai-")) delete tree.answers[id + "-hours"];
+    if (
+      node.section === "Payments" &&
+      !["gatewayReady", "offline", "payment"].includes(id)
+    )
+      delete tree.answers.gatewayReady;
   }
   tree.answers[id] = value;
+  // A saved child confirms the inferred choices that made it reachable.
+  for (let q = node; q; q = before.find((row) => row.id === q.parent))
+    tree.inferred = tree.inferred.filter((key) => key !== q.id);
+  prune(tree);
+}
+
+function prune(tree) {
   const visible = new Set(questions(tree).map((q) => q.id));
   for (const key of Object.keys(tree.answers))
     if (!visible.has(key)) delete tree.answers[key];
   tree.extra = tree.extra.filter((q) => visible.has(q.id));
-  tree.inferred = tree.inferred.filter((key) => key !== id && visible.has(key));
+  tree.inferred = tree.inferred.filter((key) => visible.has(key));
+}
+
+export function removeFollowUp(tree, id) {
+  tree.extra = tree.extra.filter((q) => q.id !== id);
+  prune(tree);
 }
 
 export function addFollowUp(tree, parent, prompt) {
@@ -439,6 +469,7 @@ export function addFollowUp(tree, parent, prompt) {
   )
     throw Error("Enter one new question ending in a question mark.");
   const id = "ai-" + crypto.randomUUID();
+  setAnswer(tree, parent, target.answer);
   tree.extra.push({ id, parent, prompt: cleaned });
   return id;
 }
@@ -450,6 +481,7 @@ export function formatAnswer(value) {
 // Recompute only values inferred from the source. Explicit interview answers win.
 export function inferAnswers(brief) {
   const tree = (brief.interview ??= newInterview());
+  const old = { ...tree.answers };
   for (const id of tree.inferred) delete tree.answers[id];
   tree.inferred = [];
   const source = [
@@ -544,9 +576,12 @@ export function inferAnswers(brief) {
       tree.inferred.push(id);
     }
   }
-  const active = new Set(questions(tree).map((q) => q.id));
-  tree.extra = tree.extra.filter((q) => active.has(q.id));
-  for (const key of Object.keys(tree.answers))
-    if (!active.has(key)) delete tree.answers[key];
+  prune(tree);
+  if (
+    ["methods", "fees", "refunds", "gateway"].some(
+      (id) => JSON.stringify(old[id]) !== JSON.stringify(tree.answers[id]),
+    )
+  )
+    delete tree.answers.gatewayReady;
   return tree;
 }
