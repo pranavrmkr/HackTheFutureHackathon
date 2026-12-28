@@ -2,7 +2,7 @@
 const unresolved =
   /\b(?:tbd|tbc|unknown|unsure|uncertain|undecided|unconfirmed|unspecified|pending|maybe|possibly|ideally|roughly|tentative|around|approximately|flexible|to be (?:decided|determined|confirmed)|not (?:yet )?(?:set|decided|confirmed|final|specified)|no (?:fixed )?(?:budget|deadline|timeline)|asap)\b|\?/i;
 const date =
-  /\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./-]\d{1,2}(?:[./-]\d{2,4})?|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(?:\d+|one|two|three|four|five|six|eight|ten|twelve)\s+(?:business )?(?:days?|weeks?|months?))\b/i;
+  /\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?|\d{1,2}[.-]\d{1,2}[.-]\d{2,4}|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+\d{1,2}(?:st|nd|rd|th)?|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(?:\d+|one|two|three|four|five|six|eight|ten|twelve)\s+(?:business )?(?:days?|weeks?|months?))\b/i;
 const money =
   /(?:[$€£₹¥]|\b(?:usd|inr|gbp|eur|cad|aud|rs\.?))\s*\d[\d,.]*|\b\d[\d,.]*[km]?\s*(?:dollars?|pounds?|rupees?|euros?|usd|inr|gbp|eur|cad|aud)\b/i;
 const deliverable =
@@ -17,7 +17,7 @@ const rules = {
   },
   Timeline: {
     match:
-      /\b(?:deadline|timeline|schedule|due|launch|go live|go-live|milestone|delivery|turnaround|asap|finish|release|ship|complete|by|within)\b/i,
+      /\b(?:deadline|timeline|schedule|due|launch|go live|go-live|milestone|delivery|turnaround|asap|finish|release|ship|complete)\b/i,
     evidence: date,
     detail: "The brief gives a date or duration.",
     unclear: "Ask for a firm deadline or duration.",
@@ -48,12 +48,6 @@ function classify(topic, line) {
     const evidence = rule.evidence.test(line);
     const mentioned = rule.match.test(line);
     if (!mentioned && !evidence) return;
-    if (
-      topic === "Timeline" &&
-      !evidence &&
-      !rule.match.test(line.replace(/\b(?:by|within)\b/gi, ""))
-    )
-      return;
     if (topic === "Approval" && !mentioned) return;
     clear = evidence;
     if (
@@ -89,7 +83,11 @@ function classify(topic, line) {
         rest,
       );
   }
-  if (unresolved.test(line)) clear = false;
+  if (
+    unresolved.test(line) ||
+    /\b(?:not|never|cancelled|excluded|out of scope)\b/i.test(line)
+  )
+    clear = false;
   return {
     status: clear ? "Confirmed" : "Unclear",
     reason: clear ? detail : unclear,
@@ -114,13 +112,14 @@ export function analyze(text, topics) {
         reason: "No matching detail found in the brief.",
       };
     const definite = hits.filter((hit) => hit.status === "Confirmed");
-    if ((topic === "Budget" || topic === "Timeline") && definite.length > 1) {
+    if ((topic === "Budget" || topic === "Timeline") && definite.length) {
+      const pattern = new RegExp(rules[topic].evidence, "gi");
       const values = new Set(
-        definite.map((hit) =>
+        definite.flatMap((hit) =>
           text
             .slice(hit.start, hit.end)
-            .match(rules[topic].evidence)[0]
-            .toLowerCase(),
+            .match(pattern)
+            .map((value) => value.toLowerCase().replace(/[.,]+$/, "")),
         ),
       );
       if (values.size > 1)

@@ -14,6 +14,7 @@ export function createBrief(example = false) {
   review[1].note = "What date should the site go live?";
   review[2].status = "Missing";
   review[2].note = "How much can we spend on design and development?";
+  for (const item of review.slice(0, 3)) item.automatic = true;
   return {
     title: "Website redesign",
     text: "Our café needs a new website with three pages: home, menu, and contact. It should work well on phones.\n\nWe’d like to launch early next month, before our summer menu comes out. The café owner will sign off on the final designs.",

@@ -4,6 +4,12 @@ import { analyze, applyAnalysis, invalidateAnalysis } from "../src/analysis.js";
 import { createBrief, topics } from "../src/briefs.js";
 
 const states = (text) => analyze(text, topics).map((s) => s.status);
+test("costs and page counts are not dates, and alternatives need clarification", () => {
+  assert.equal(states("Budget $19.95 for 3-5 pages.")[1], "Missing");
+  assert.equal(states("We can pay $500 or $700.")[2], "Unclear");
+  assert.equal(states("Launch on June 21st or June 30th.")[1], "Unclear");
+  assert.equal(states("We are not building a website.")[0], "Unclear");
+});
 test("example identifies unclear timing and no budget, with exact source ranges", () => {
   const text = "📄 " + createBrief(true).text;
   assert.deepEqual(states(text), [
