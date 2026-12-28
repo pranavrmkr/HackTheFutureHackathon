@@ -1,22 +1,28 @@
 # BriefReady
 
-BriefReady is a browser notebook for reviewing project briefs. Drafts and versions stay in the current browser profile at the same site address, including the port. Clearing site data removes them. Export important work before switching devices.
+BriefReady is a browser notebook for reviewing project briefs. Drafts and versions are stored in the current browser profile at the same site address, including the port. Clearing site data removes them. Export important work before switching devices.
 
 ## Review workflow
 
 1. Paste a brief, import a UTF-8 text or Markdown file up to 512 KB, or select **Load example**.
 2. Add any custom requirements. Select **Analyze brief** to check the text against English phrases, amounts, dates and literal topic names. Click a quoted passage to select its source. These rules can miss context, so check every suggestion. Text edits clear automatic findings and keep manual decisions.
 3. Use **Follow-ups** to edit and copy open questions. Record each reply and confirm it to make it a decision. Reopen a question to revise the answer.
-4. Open **Guided questions** for payments, sign-in, notifications, dashboards or other work. Review answers marked **From brief**. Select a question in the tree to edit it. Switching to offline payments, for example, removes gateway details and online checkout hours.
+4. Select a branch under **Question tree** or open **Guided questions**. Analyzing a website brief adds checks for colours, branding, layouts, pages, content, editing, forms, search visibility, hosting and domain setup. Click a check to answer it. Review answers marked **From brief**. Changing a branch removes obsolete questions and hours.
 5. Open **Check feasibility** to see remaining decisions, staffing shortfalls, budget gaps and provider dependencies. Replace the sample feature hours with your team's estimates and select **Recalculate**.
 6. Use **Versions** to save a snapshot before editing. Restoring a version also preserves the intervening draft. Versions share the browser’s storage quota. If a different tab already saved a newer revision, BriefReady saves your edits in a separate copy.
 7. **Export** previews the current report. Check the guided answers, rates and feasibility breakdown before sharing. Download as plain text or Markdown, or copy the report. Notes and draft answers are opt-in. Past versions stay local.
 
 ## How the interview works
 
-The question definitions and answer rules live in `src/interview.js`. Choose **Other** for custom scope. After saving a feature answer, expand **Add a follow-up manually or with local AI**. Choose the parent answer, write or review a question, then add it. Follow-ups can have their own children. Enter zero extra hours when a clarification is already covered.
+The question definitions and answer rules live in `src/interview.js`. Choose **Other** for custom scope. After saving a feature answer, expand **Add a follow-up manually or with Gemini Flash**. Choose the parent answer, write or review a question, then add it. Follow-ups can have their own children. Enter zero extra hours when a clarification is already covered.
 
-**Suggest with local AI** loads Qwen2.5-0.5B-Instruct via wllama. The first use downloads roughly 491 MB of model weights from Hugging Face, cached when browser storage permits. Generation runs on the device. Review each suggestion for relevance. The rest of the app works independently of the model.
+## Optional Gemini Flash setup
+
+1. Create a key in [Google AI Studio](https://aistudio.google.com/apikey).
+2. In the project root next to `package.json`, create `.env.local` from `.env.example` if needed. Set `GEMINI_API_KEY=your_key_here`. Keep this file out of Git. Never prefix the key with `VITE_`.
+3. Restart `npm run dev` or `npm run preview`. Select **Ask Gemini Flash** to request a suggestion. This sends a short brief excerpt, related decisions and the chosen answer through `/api/question` to Google. Internal notes and saved versions are excluded. Only send material you have permission to share.
+
+The endpoint uses the [Gemini Flash latest alias](https://ai.google.dev/gemini-api/docs/models) and the [generateContent API](https://ai.google.dev/api/generate-content). Manual questions, analysis and feasibility work without a key.
 
 ## Planning assumptions
 
@@ -35,8 +41,8 @@ Use Node.js 24.15+ LTS with npm. Run these commands from the repository root.
 - `npm run test:browser` checks the current build in headless Chrome on a temporary local server at port 4189. Install Chrome first, or set `BROWSER_CHANNEL=msedge` to use an installed Microsoft Edge.
 - `npm run check` runs formatting checks, unit and integration tests, a production build, then Playwright and automated axe accessibility checks.
 
-The site uses Vite, browser JavaScript, self-hosted fonts and Lucide icons. No API keys are required.
+The site uses Vite, browser JavaScript, self-hosted fonts and Lucide icons. Vite runs the same question handler for development and preview.
 
 ## Release
 
-Run `npm ci` and `npm run check` from a clean checkout. Serve the contents of `dist/` at the root of a static HTTPS site. Use `npm run preview` to inspect the build locally. For manual verification, try a brief with a missing budget, confirm an answer, restore a version, and inspect the exported report. Check keyboard focus and small screens as well.
+Run `npm ci` and `npm run check` from a clean checkout. Deploy the project root to a host supporting Node functions such as Vercel. Configure `GEMINI_API_KEY` in the host environment and deploy `api/question.js` alongside the built site. A static upload of `dist/` alone supports only the non-Gemini features. The demo endpoint limits requests per running instance. Configure access controls and a shared quota before opening it to public traffic.

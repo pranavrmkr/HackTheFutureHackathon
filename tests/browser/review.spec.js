@@ -277,12 +277,12 @@ test("website checks open a specific branch directly from the editor", async ({
   await expect(dialog).toContainText("Arrange deployment access");
 });
 
-test("inferred answers skip known steps and local AI failure keeps manual follow-ups usable", async ({
+test("inferred answers skip known steps and Gemini failure keeps manual follow-ups usable", async ({
   page,
 }) => {
   const panel = page.getByRole("dialog");
   let requested = false;
-  await page.route("**/local-model-*.js", (route) => {
+  await page.route("**/api/question", (route) => {
     requested = true;
     return route.abort();
   });
@@ -294,8 +294,8 @@ test("inferred answers skip known steps and local AI failure keeps manual follow
   await panel.locator("summary").click();
   await panel.getByLabel("Expand an answer").selectOption("methods");
   expect(requested).toBe(false);
-  await panel.getByText("Suggest with local AI").click();
-  await expect(panel).toContainText("Local AI unavailable");
+  await panel.getByText("Ask Gemini Flash").click();
+  await expect(panel).toContainText("Gemini unavailable");
   expect(requested).toBe(true);
   await panel
     .getByLabel("New question")
@@ -307,4 +307,27 @@ test("inferred answers skip known steps and local AI failure keeps manual follow
   await page.reload();
   await page.getByText("Guided questions").click();
   await expect(panel).toContainText("Retry once");
+});
+
+test("Gemini suggests a reviewable question for the selected website answer", async ({
+  page,
+}) => {
+  const panel = page.getByRole("dialog");
+  const prompt = "What should happen to the logo on dark backgrounds?";
+  await page.route("**/api/question", (route) => {
+    const data = route.request().postDataJSON();
+    expect(Object.keys(data)).toEqual(["context"]);
+    expect(data.context).toContain("#AABBCC");
+    expect(data.context).not.toContain("private note");
+    return route.fulfill({ json: { question: prompt } });
+  });
+  await page.locator("#text").fill("Website. Colours #AABBCC and #223344.");
+  await page.getByLabel("Timeline note").fill("private note");
+  await page.getByText("Guided questions").click();
+  await panel.locator("summary").click();
+  await panel.getByLabel("Expand an answer").selectOption("colours");
+  await panel.getByText("Ask Gemini Flash").click();
+  await expect(panel.getByLabel("New question")).toHaveValue(prompt);
+  await panel.getByText("Add question", { exact: true }).click();
+  await expect(panel.locator("h3")).toHaveText(prompt);
 });

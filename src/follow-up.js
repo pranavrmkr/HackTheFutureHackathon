@@ -86,15 +86,25 @@ export function followUpEditor(brief, preferred, added) {
       if (editor.isConnected && !signal.aborted) status.textContent = message;
     };
     try {
-      progress("Starting local AI…");
-      const { generate } = await import("./local-model.js");
-      const result = await generate(
-        contextFor(brief, select.value),
-        signal,
-        progress,
-      );
+      progress("Asking Gemini Flash…");
+      const response = await fetch("/api/question", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ context: contextFor(brief, select.value) }),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+      });
+      const result = await response.json();
       if (signal.aborted || !editor.isConnected) return;
-      const question = suggestion(result);
+      if (result.error === "missing_key")
+        return progress(
+          "Gemini needs GEMINI_API_KEY on the server. You can still write your own question.",
+        );
+      if (response.status === 429)
+        return progress(
+          "Gemini request limit reached. Try again later or write your own question.",
+        );
+      if (!response.ok) throw Error();
+      const question = suggestion(result.question);
       if (question) prompt.value = question;
       progress(
         question
@@ -103,7 +113,7 @@ export function followUpEditor(brief, preferred, added) {
       );
     } catch {
       progress(
-        "Local AI unavailable. Write your own question or try again later.",
+        "Gemini unavailable. Write your own question or try again later.",
       );
     } finally {
       if (signal.aborted) status.textContent = "";
