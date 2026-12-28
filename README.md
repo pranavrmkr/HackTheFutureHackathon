@@ -4,6 +4,8 @@ BriefReady is a browser notebook for reviewing project briefs. Drafts and versio
 
 ## Review workflow
 
+For a walkthrough, start a new brief and select **Explore a bike rental project**. The sample includes a pending merchant account, a refund decision and a late-return question. Its 142-hour estimate exceeds the team's 120-hour capacity. Open **View question tree**, change **Reporting**, then compare the revised budget and timeline under **Check feasibility**.
+
 1. Paste a brief, import a UTF-8 text or Markdown file up to 512 KB, or select **Load example**.
 2. Add any custom requirements. Select **Analyze brief** to check the text against English phrases, amounts, dates and literal topic names. Click a quoted passage to select its source. These rules can miss context, so check every suggestion. Text edits clear automatic findings and keep manual decisions.
 3. Use **Follow-ups** to edit and copy open questions. Record each reply and confirm it to make it a decision. Reopen a question to revise the answer.
@@ -11,6 +13,15 @@ BriefReady is a browser notebook for reviewing project briefs. Drafts and versio
 5. Open **Check feasibility** to see remaining decisions, staffing shortfalls, budget gaps and provider dependencies. Replace the sample feature hours with your team's estimates and select **Recalculate**.
 6. Use **Versions** to save a snapshot before editing. Restoring a version also preserves the intervening draft. Versions share the browser’s storage quota. If a different tab already saved a newer revision, BriefReady saves your edits in a separate copy.
 7. **Export** previews the current report. Check the guided answers, rates and feasibility breakdown before sharing. Download as plain text or Markdown, or copy the report. Notes and draft answers are opt-in. Past versions stay local.
+
+## Documents
+
+Choose **Export**, pick a document and select PDF, Markdown or plain text. PDF files are generated in the browser with embedded Roboto fonts. The PDF library loads on the first PDF download. Use text or Markdown for scripts the PDF font does not cover.
+
+- **Brief review** includes the source, decisions, open questions and estimates. Only this document offers an option to include internal notes and draft replies.
+- **Requirements (SRS)** groups active requirements by feature with numbered references, proposed acceptance checks, constraints and open decisions. Review source text for sensitive details before sharing.
+- **Client questionnaire** collects pending decisions and blocked dependencies. It omits internal rates, staffing and effort estimates.
+- **Development milestones** allocates base effort across design (15%), core development (65%) and acceptance (20%). It adds each selected feature estimate once. Day ranges use the team's productive capacity and can share a day. Dates skip weekends when a start date is supplied. Incomplete inputs produce partial estimates.
 
 ## How the interview works
 
@@ -43,7 +54,7 @@ Use Node.js 24.15+ LTS with npm. Run these commands from the repository root.
 - `npm ci` installs the locked dependencies.
 - `npm run dev` serves the site with live updates.
 - `npm test` runs the Node test suite.
-- `npm run build` builds the static site in `dist/`.
+- `npm run build` creates the frontend in `dist/`, including a separate PDF download module.
 - `npm run preview` serves the built site locally.
 - `npm run format:check` checks formatting.
 - `npm run test:browser` checks the current build in headless Chrome on a temporary local server at port 4189. Install Chrome first, or set `BROWSER_CHANNEL=msedge` to use an installed Microsoft Edge.

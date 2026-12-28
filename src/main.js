@@ -1,4 +1,6 @@
 import {
+  Bike,
+  Sparkles,
   Download,
   ListTree,
   History,
@@ -35,8 +37,11 @@ import { renderTree } from "./tree.js";
 import { showInterview } from "./interview-ui.js";
 import { assess } from "./assessment.js";
 import { showAnalysis } from "./gemini.js";
+import { demoBrief } from "./demo.js";
 
 const icons = {
+  Bike,
+  Sparkles,
   Download,
   ListTree,
   History,
@@ -146,6 +151,7 @@ function updateProgress() {
     assessment ? tree : undefined,
   );
   get("export").disabled = !hasContent(current);
+  get("demo").hidden = hasContent(current);
   get("history").disabled = !hasContent(current) && !current.versions?.length;
   get("analyze").disabled = !text.value.trim();
   get("gemini").disabled = get("analyze").disabled;
@@ -437,6 +443,16 @@ document.addEventListener("click", (event) => {
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (action === "new" || action === "example")
     openBrief(createBrief(action === "example"));
+  if (action === "demo") {
+    const demo = demoBrief();
+    openBrief(demo);
+    if (current === demo) {
+      save();
+      get("notice").textContent =
+        "Demo project · Try changing the dashboard reports, then check feasibility.";
+      get("review-title").focus({ preventScroll: true });
+    }
+  }
   if (action === "library") library();
   if (action === "gemini") {
     if (!current.analyzed) {

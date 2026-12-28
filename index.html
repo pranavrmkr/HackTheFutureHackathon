@@ -56,9 +56,17 @@
             </button>
           </div>
         </div>
+        <button id="demo" data-action="demo">
+          <i data-lucide="bike"></i>
+          <span>Explore a bike rental project</span>
+          <small
+            >Try a sample review with payments, live updates and a tight
+            deadline.</small
+          >
+        </button>
         <div class="app-frame">
           <section class="editor" aria-label="Brief editor">
-            <p role="status" id="notice" class="error"></p>
+            <p role="status" id="notice"></p>
             <label for="title">Project name</label>
             <input id="title" placeholder="Untitled project" maxlength="140" />
             <div class="line">
@@ -77,16 +85,16 @@
               <span id="count"></span><span role="status" id="saved"></span>
             </div>
             <div class="line analysis-actions">
-              <span id="analysis-status" role="status"
-                >Checks run in this browser.</span
-              >
+              <button id="gemini" data-action="gemini">
+                <i data-lucide="sparkles"></i>Review with Gemini Flash
+              </button>
               <button class="btn primary" id="analyze">
                 <i data-lucide="scan-text"></i>Analyze brief
               </button>
             </div>
-            <button id="gemini" data-action="gemini">
-              Review with Gemini Flash
-            </button>
+            <span id="analysis-status" role="status"
+              >Checks run in this browser.</span
+            >
             <div class="guide-actions">
               <h2 id="tree-title" tabindex="-1">Question tree</h2>
               <p id="plan-status"></p>
@@ -124,7 +132,11 @@
                 inferred details. Feasibility is assessed separately.</small
               >
             </div>
-            <div id="feature-checks"></div>
+            <div
+              id="feature-checks"
+              aria-label="Feature checks"
+              role="group"
+            ></div>
             <p id="progress" role="status"></p>
             <div id="items"></div>
             <form id="add-topic">
@@ -259,6 +271,11 @@
           scope, edit inferred answers and add follow-ups. Check feasibility
           compares estimated hours with the available team time and budget.
           Adjust feature estimates for your team.
+        </li>
+        <li>
+          <strong>Prepare documents</strong>Use Export to generate a
+          specification, a client questionnaire or a milestone plan. Choose PDF,
+          Markdown or text and review the preview.
         </li>
         <li>
           <strong>Save or share</strong>Save a named version before revising the

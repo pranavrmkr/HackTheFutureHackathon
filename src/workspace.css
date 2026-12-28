@@ -1,6 +1,95 @@
 #workspace {
   padding: 32px 0;
 }
+#demo[hidden],
+#notice:empty {
+  display: none;
+}
+#demo {
+  display: flex;
+  width: 100%;
+  padding: 12px 16px;
+  margin: 0 0 18px;
+  border-radius: 8px;
+  background: var(--stone);
+  text-align: left;
+  justify-content: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+#demo svg {
+  color: var(--hover);
+  width: 23px;
+  height: 23px;
+}
+#demo small,
+#analysis-status,
+#notice {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+#demo small {
+  margin-left: auto;
+}
+#notice {
+  padding: 10px 12px;
+  border-left: 3px solid var(--olive);
+  background: var(--bg);
+}
+#feature-checks:not(:empty) {
+  max-height: 440px;
+  overflow: auto;
+  padding: 5px 10px 10px 4px;
+  scrollbar-color: var(--line) transparent;
+}
+#feature-checks strong {
+  position: sticky;
+  top: -5px;
+  z-index: 1;
+  background: white;
+  padding-block: 8px;
+}
+#export:not(:disabled) {
+  background: var(--ink);
+  color: white;
+  padding: 0 15px;
+  border-radius: 8px;
+}
+#export:not(:disabled):hover {
+  background: var(--hover);
+}
+#panel-body:has(#document-kind) label.line {
+  align-items: center;
+}
+#panel-body:has(#document-kind) select {
+  min-width: 50%;
+  padding-inline: 12px;
+}
+@media (max-width: 900px) {
+  .toolbar {
+    flex-wrap: wrap;
+  }
+  .document-tools {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 560px) {
+  #demo {
+    gap: 4px 10px;
+  }
+  #demo small {
+    margin-left: 0;
+  }
+  .document-tools button {
+    flex-basis: 47%;
+    justify-content: flex-start;
+  }
+  #export:not(:disabled) {
+    justify-content: center;
+  }
+}
 #gemini {
   align-self: flex-end;
   font-size: 14px;
