@@ -1,4 +1,5 @@
 import {
+  History,
   ScanText,
   createIcons,
   ArrowRight,
@@ -19,9 +20,11 @@ import {
   topics,
 } from "./briefs.js";
 import { applyAnalysis, invalidateAnalysis } from "./analysis.js";
+import { showVersions } from "./versions.js";
 import { needsAnswer, showQuestions } from "./questions.js";
 
 const icons = {
+  History,
   ScanText,
   ArrowRight,
   FileText,
@@ -62,6 +65,7 @@ function wordCount() {
 }
 
 function updateProgress() {
+  get("history").disabled = !hasContent(current) && !current.versions?.length;
   get("analyze").disabled = !text.value.trim();
   get("analysis-status").textContent = current.analyzed
     ? "Suggestions from local rules. Check the source text."
@@ -290,7 +294,9 @@ function library() {
     remove.onclick = () => {
       if (
         !window.confirm(
-          "Delete “" + name + "” and its notes from this browser?",
+          "Delete “" +
+            name +
+            "” and all its notes and versions from this browser?",
         )
       )
         return;
@@ -324,6 +330,25 @@ document.addEventListener("click", (event) => {
   if (action === "new" || action === "example")
     openBrief(createBrief(action === "example"));
   if (action === "library") library();
+  if (action === "versions") {
+    dialog("Version history");
+    showVersions(
+      body,
+      current,
+      (next) => {
+        try {
+          current = book.save(next);
+        } catch {
+          return null;
+        }
+        dirty = false;
+        showError("");
+        renderBrief();
+        return current;
+      },
+      () => panel.close(),
+    );
+  }
   if (action === "questions") {
     dialog("Follow-up questions");
     showQuestions(body, current, save, renderItems);

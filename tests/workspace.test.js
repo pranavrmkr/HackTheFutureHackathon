@@ -126,4 +126,17 @@ test("a review survives switching drafts and the user can remove it", async (t) 
   assert.match(find(".finding").textContent, /menu as a PDF/);
   click("#analyze");
   assert.equal(find('[aria-label="Deliverables status"]').value, "Confirmed");
+  click("#history");
+  edit("#panel-body input", "Client call");
+  click("#panel-body form button");
+  click("#close");
+  edit("#text", "Changed deadline");
+  click("#history");
+  assert.match(find("summary").textContent, /Client call/);
+  click("details .btn");
+  assert.equal(find("#text").value, "Launch on June 21.");
+  assert.match(find(".finding").textContent, /menu as a PDF/);
+  click("#history");
+  assert.equal(document.querySelectorAll("details").length, 2);
+  click("#close");
 });

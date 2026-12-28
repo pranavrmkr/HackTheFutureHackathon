@@ -41,9 +41,14 @@
       <div class="wrap">
         <div class="toolbar">
           <h1>Review a brief</h1>
-          <button data-action="example">
-            <i data-lucide="file-text"></i>Load example
-          </button>
+          <div class="line document-tools">
+            <button data-action="example">
+              <i data-lucide="file-text"></i>Load example
+            </button>
+            <button data-action="versions" id="history">
+              <i data-lucide="history"></i>Versions
+            </button>
+          </div>
         </div>
         <div class="app-frame">
           <section class="editor" aria-label="Brief editor">
@@ -105,6 +110,17 @@
       </div>
       <div id="panel-body"></div>
     </dialog>
+    <template id="versions">
+      <form class="line">
+        <input
+          aria-label="Version name"
+          placeholder="Version name (optional)"
+          maxlength="70"
+        />
+        <button class="btn">Save version</button>
+      </form>
+      <div role="status"></div>
+    </template>
     <template id="follow-up">
       <section class="question">
         <strong></strong>
