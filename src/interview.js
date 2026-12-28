@@ -462,7 +462,7 @@ export function addFollowUp(tree, parent, prompt) {
     );
   const cleaned = prompt.trim();
   if (
-    !cleaned.endsWith("?") ||
+    !/^[^?\r\n]+\?$/.test(cleaned) ||
     cleaned.length < 10 ||
     cleaned.length > 220 ||
     rows.some((q) => q.prompt.toLowerCase() === cleaned.toLowerCase())
@@ -491,7 +491,7 @@ export function inferAnswers(brief) {
       .map((row) => row.topic + ": " + row.answer),
   ].join("\n");
   const positive = source
-    .split(/[\n.!?;]+/)
+    .split(/[\n.!?;,]+|\s+but\s+|\s+and\s+no\s+(?=extra fees)/i)
     .filter((s) => !/\b(no|not|never|without|exclude|maybe|tbd)\b/i.test(s))
     .join("\n");
   const matches = (pairs) =>
