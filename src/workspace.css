@@ -1,6 +1,24 @@
 #workspace {
   padding: 32px 0;
 }
+.app-frame > * {
+  min-width: 0;
+}
+.include {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.include input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--hover);
+}
+@media (max-width: 380px) {
+  .document-tools svg.lucide {
+    display: none;
+  }
+}
 .toolbar {
   margin-bottom: 24px;
 }

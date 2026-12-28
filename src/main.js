@@ -1,4 +1,5 @@
 import {
+  Download,
   History,
   ScanText,
   createIcons,
@@ -21,9 +22,11 @@ import {
 } from "./briefs.js";
 import { applyAnalysis, invalidateAnalysis } from "./analysis.js";
 import { showVersions } from "./versions.js";
+import { showExport } from "./export.js";
 import { needsAnswer, showQuestions } from "./questions.js";
 
 const icons = {
+  Download,
   History,
   ScanText,
   ArrowRight,
@@ -65,6 +68,7 @@ function wordCount() {
 }
 
 function updateProgress() {
+  get("export").disabled = !hasContent(current);
   get("history").disabled = !hasContent(current) && !current.versions?.length;
   get("analyze").disabled = !text.value.trim();
   get("analysis-status").textContent = current.analyzed
@@ -330,6 +334,10 @@ document.addEventListener("click", (event) => {
   if (action === "new" || action === "example")
     openBrief(createBrief(action === "example"));
   if (action === "library") library();
+  if (action === "export") {
+    dialog("Export brief");
+    showExport(body, current);
+  }
   if (action === "versions") {
     dialog("Version history");
     showVersions(

@@ -48,6 +48,9 @@
             <button data-action="versions" id="history">
               <i data-lucide="history"></i>Versions
             </button>
+            <button data-action="export" id="export">
+              <i data-lucide="download"></i>Export
+            </button>
           </div>
         </div>
         <div class="app-frame">
@@ -110,6 +113,25 @@
       </div>
       <div id="panel-body"></div>
     </dialog>
+    <template id="export-options">
+      <label class="line"
+        >Format
+        <select>
+          <option value="txt">Plain text (.txt)</option>
+          <option value="md">Markdown (.md)</option>
+        </select>
+      </label>
+      <label class="include"
+        ><input type="checkbox" />Include internal notes and draft
+        answers</label
+      >
+      <pre aria-label="Export preview" tabindex="0"></pre>
+      <div class="line">
+        <button id="copy">Copy text</button>
+        <button class="btn primary" id="download">Download file</button>
+      </div>
+      <div role="status"></div>
+    </template>
     <template id="versions">
       <form class="line">
         <input
@@ -150,6 +172,11 @@
           <strong>Resolve open questions</strong>Open Follow-ups to edit and
           copy questions. Add the client’s answers and confirm each decision.
           Use My briefs to return to saved work.
+        </li>
+        <li>
+          <strong>Save or share</strong>Save a named version before revising the
+          brief. Export the current review as text or Markdown. Check the
+          preview before sharing.
         </li>
       </ol>
       <button class="btn" data-action="example">

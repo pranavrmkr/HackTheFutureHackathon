@@ -139,4 +139,20 @@ test("a review survives switching drafts and the user can remove it", async (t) 
   click("#history");
   assert.equal(document.querySelectorAll("details").length, 2);
   click("#close");
+  edit('[aria-label="Budget note"]', "Internal quote");
+  click("#export");
+  assert.match(find("pre").textContent, /Publish the menu/);
+  assert.doesNotMatch(find("pre").textContent, /Internal quote/);
+  click(".include input");
+  assert.match(find("pre").textContent, /Internal quote/);
+  edit("#panel-body select", "md", "change");
+  assert.match(find("pre").textContent, /## Confirmed decisions/);
+  let download;
+  window.HTMLAnchorElement.prototype.click = function () {
+    download = { name: this.download, url: this.href };
+  };
+  click("#download");
+  assert.equal(download.name, "Overview-brief.md");
+  const response = await fetch(download.url);
+  assert.equal(await response.text(), find("pre").textContent);
 });
