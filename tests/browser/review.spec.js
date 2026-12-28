@@ -258,7 +258,9 @@ test("website checks open a specific branch directly from the editor", async ({
     );
   await page.locator("#analyze").click();
   const tree = page.locator("#question-tree");
-  const checks = page.locator("#site-checks");
+  const checks = page.locator("#feature-checks");
+  await page.getByRole("button", { name: "View question tree" }).click();
+  await expect(tree).toBeInViewport();
   await expect(tree).toContainText("Form destination");
   await expect(tree).toContainText("Responsive");
   await expect(checks).toContainText("Colour schemeMissing");

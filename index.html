@@ -42,6 +42,9 @@
         <div class="toolbar">
           <h1>Review a brief</h1>
           <div class="line document-tools">
+            <button id="view-tree">
+              <i data-lucide="list-tree"></i>View question tree
+            </button>
             <button data-action="example">
               <i data-lucide="file-text"></i>Load example
             </button>
@@ -82,7 +85,7 @@
               </button>
             </div>
             <div class="guide-actions">
-              <h2 id="tree-title">Question tree</h2>
+              <h2 id="tree-title" tabindex="-1">Question tree</h2>
               <p id="plan-status"></p>
               <div class="line">
                 <button class="btn" data-action="interview">
@@ -104,8 +107,8 @@
                 Follow-ups <span id="question-count"></span>
               </button>
             </div>
+            <div id="feature-checks"></div>
             <p id="progress" role="status"></p>
-            <div id="site-checks"></div>
             <div id="items"></div>
             <form id="add-topic">
               <input

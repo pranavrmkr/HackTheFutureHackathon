@@ -1,5 +1,6 @@
 import {
   Download,
+  ListTree,
   History,
   ScanText,
   createIcons,
@@ -36,6 +37,7 @@ import { feasibility } from "./feasibility.js";
 
 const icons = {
   Download,
+  ListTree,
   History,
   ScanText,
   ArrowRight,
@@ -111,7 +113,7 @@ function updateProgress() {
           result.status;
   }
   get("plan-status").textContent = message;
-  renderTree(get("question-tree"), get("site-checks"), tree);
+  renderTree(get("question-tree"), get("feature-checks"), tree);
   get("export").disabled = !hasContent(current);
   get("history").disabled = !hasContent(current) && !current.versions?.length;
   get("analyze").disabled = !text.value.trim();
@@ -271,6 +273,10 @@ function renderItems() {
 }
 
 const topic = get("topic");
+get("view-tree").onclick = () => {
+  get("tree-title").focus({ preventScroll: true });
+  get("tree-title").scrollIntoView({ block: "start" });
+};
 get("analyze").onclick = () => {
   if (!text.value.trim()) return;
   applyAnalysis(current);
@@ -440,8 +446,11 @@ document.addEventListener("click", (event) => {
     }
     const tree = inferAnswers(current);
     const { question, feature } = event.target.closest("[data-action]").dataset;
-    if (feature && !tree.answers.features)
-      setAnswer(tree, "features", [feature]);
+    if (feature && !tree.answers.features?.includes(feature)) {
+      const existing =
+        feature === "Base build only" ? [] : (tree.answers.features ?? []);
+      setAnswer(tree, "features", [...existing, feature]);
+    }
     const rows = interviewQuestions(tree);
     const start =
       rows.find((q) => q.id === question)?.id ??

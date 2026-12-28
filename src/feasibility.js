@@ -70,7 +70,10 @@ export function feasibility(tree) {
   const lines = breakdown(tree, a);
   const effort = round(lines.reduce((sum, line) => sum + line.hours, 0));
   const issues = [];
-  for (const q of rows) if (websiteIssue(q)) issues.push(websiteIssue(q));
+  for (const q of rows) {
+    const issue = dependencyIssue(q);
+    if (issue) issues.push(issue);
+  }
   const details = [];
   let days = a.days;
   if (a.start && a.deadline) days = workingDays(a.start, a.deadline);
@@ -137,20 +140,6 @@ export function feasibility(tree) {
       else details.push("Budget remaining · " + money(delta) + ".");
     }
   }
-  if (a.gateway === "Undecided")
-    issues.push(
-      "Choose a payment gateway and verify support for the selected methods.",
-    );
-  else if (a.gatewayReady === "No")
-    issues.push(
-      "Confirm merchant approval and support for the payment rules before launch.",
-    );
-  if (a.smsReady === "No")
-    issues.push(
-      "Set up an SMS provider for phone sign-in or change the login method.",
-    );
-  if (a.alertSms === "No")
-    issues.push("Arrange messaging access for SMS alerts or change channels.");
   const status = issues.length
     ? "Needs changes"
     : pending.length
@@ -181,6 +170,22 @@ export function feasibility(tree) {
 }
 
 const dependencies = {
+  gateway: [
+    "Undecided",
+    "Choose a payment gateway and verify support for the selected methods.",
+  ],
+  gatewayReady: [
+    "No",
+    "Confirm merchant approval and support for the payment rules before launch.",
+  ],
+  smsReady: [
+    "No",
+    "Set up an SMS provider for phone sign-in or change the login method.",
+  ],
+  alertSms: [
+    "No",
+    "Arrange messaging access for SMS alerts or change channels.",
+  ],
   palette: [
     "Decide later",
     "Agree on a colour scheme before approving the design.",
@@ -196,7 +201,7 @@ const dependencies = {
   dnsReady: ["No", "Arrange permission to update the domain records."],
   registered: ["No", "Register the domain before scheduling launch."],
 };
-export function websiteIssue(q) {
+export function dependencyIssue(q) {
   const rule = dependencies[q.id];
   return rule && q.answer === rule[0] ? rule[1] : undefined;
 }

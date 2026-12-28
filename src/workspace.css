@@ -64,7 +64,7 @@
   font-size: 15px;
 }
 #question-tree button,
-#site-checks button {
+#feature-checks button {
   justify-content: space-between;
   text-align: left;
   width: 100%;
@@ -75,25 +75,36 @@
   border-radius: 6px;
 }
 #question-tree button:hover,
-#site-checks button:hover {
+#feature-checks button:hover {
   background: var(--bg);
 }
 #question-tree small,
-#site-checks small {
+#feature-checks small {
   font-size: 13px;
   color: var(--muted);
   max-width: 52%;
   text-align: right;
 }
-#site-checks:not(:empty) {
+#feature-checks:not(:empty) {
+  margin-top: 16px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
   margin-bottom: 14px;
 }
-#site-checks small {
-  color: var(--tone);
+#feature-checks small {
+  color: var(--tone, var(--muted));
 }
-#site-checks [data-state="Unclear"] {
+#feature-checks strong {
+  display: block;
+  margin: 12px 0 4px;
+}
+#view-tree {
+  color: var(--hover);
+}
+#tree-title {
+  scroll-margin-top: 20px;
+}
+#feature-checks [data-state="Unclear"] {
   --tone: #875613;
 }
 dialog:has(.interview) {

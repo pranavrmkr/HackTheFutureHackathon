@@ -1,5 +1,5 @@
 import { questions, newInterview, formatAnswer, scope } from "./interview.js";
-import { websiteIssue } from "./feasibility.js";
+import { dependencyIssue } from "./feasibility.js";
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -67,30 +67,34 @@ export function renderTree(container, checks, tree = newInterview()) {
     nodes.set(q.id, branch(children(parent), button));
   }
   container.replaceChildren(roots);
-  const site = rows.filter(
-    (q) => q.section === "Website" && !q.id.startsWith("ai-"),
-  );
   checks.replaceChildren();
-  if (!site.length) return;
-  const count = site.filter(
-    (q) => q.answer !== undefined && !websiteIssue(q),
-  ).length;
-  checks.append(
-    element(
-      "strong",
-      "Website checks · " + count + " of " + site.length + " ready",
-    ),
-  );
-  for (const q of site) {
-    const issue = websiteIssue(q);
-    const state = issue
-      ? "Unclear"
-      : q.answer === undefined
-        ? "Missing"
-        : "Confirmed";
-    const button = link(q.label, q.id, issue ? "Needs action" : state);
-    button.dataset.state = state;
-    button.title = issue ?? q.prompt;
-    checks.append(button);
+  for (const section of groups.keys()) {
+    if (section === "Delivery plan") continue;
+    const items = rows.filter(
+      (q) => q.section === section && !q.id.startsWith("ai-"),
+    );
+    const count = items.filter(
+      (q) => q.answer !== undefined && !dependencyIssue(q),
+    ).length;
+    checks.append(
+      element(
+        "strong",
+        section + " checks · " + count + " of " + items.length + " ready",
+      ),
+    );
+    for (const q of items) {
+      const issue = dependencyIssue(q);
+      const state = issue
+        ? "Unclear"
+        : q.answer === undefined
+          ? "Missing"
+          : tree.inferred.includes(q.id)
+            ? "From brief"
+            : "Confirmed";
+      const button = link(q.label, q.id, issue ? "Needs action" : state);
+      button.dataset.state = state;
+      button.title = issue ?? q.prompt;
+      checks.append(button);
+    }
   }
 }
