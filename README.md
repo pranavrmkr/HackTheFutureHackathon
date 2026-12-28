@@ -20,7 +20,7 @@ The question definitions and answer rules live in `src/interview.js`. Choose **O
 
 1. Create a key in [Google AI Studio](https://aistudio.google.com/apikey).
 2. In the project root next to `package.json`, create `.env.local` from `.env.example` if needed. Set `GEMINI_API_KEY=your_key_here`. Keep this file out of Git. Never prefix the key with `VITE_`.
-3. Restart `npm run dev` or `npm run preview`. Select **Ask Gemini Flash** to request a suggestion. This sends a short brief excerpt, related decisions and the chosen answer through `/api/question` to Google. Internal notes and saved versions are excluded. Only send material you have permission to share.
+3. Run `npm run dev` or use the running preview. It reads the key on each request. Select **Ask Gemini Flash** to request a suggestion. This sends a short brief excerpt, related decisions and the chosen answer through `/api/question` to Google. Internal notes and saved versions are excluded. Only send material you have permission to share.
 
 The endpoint uses the [Gemini Flash latest alias](https://ai.google.dev/gemini-api/docs/models) and the [generateContent API](https://ai.google.dev/api/generate-content). Manual questions, analysis and feasibility work without a key.
 
