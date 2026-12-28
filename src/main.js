@@ -1,15 +1,9 @@
 import {
   createIcons,
   ArrowRight,
-  ArrowUpRight,
   FileText,
   Folder,
-  Menu,
-  NotebookPen,
-  LockKeyhole,
-  CircleCheck,
   CircleHelp,
-  CircleDashed,
   Plus,
   Upload,
   X,
@@ -21,20 +15,14 @@ import {
   readText,
   statuses,
   hasContent,
+  topics,
 } from "./briefs.js";
-import "./workspace.css";
 
 const icons = {
   ArrowRight,
-  ArrowUpRight,
   FileText,
   Folder,
-  Menu,
-  NotebookPen,
-  LockKeyhole,
-  CircleCheck,
   CircleHelp,
-  CircleDashed,
   Plus,
   Upload,
   X,
@@ -54,6 +42,7 @@ let dirty = false;
 let book;
 try {
   book = notebook(window.localStorage);
+  current = book.list()[0] ?? current;
 } catch {
   showError(
     "Storage is unavailable. Changes will only last until you leave this page.",
@@ -68,13 +57,30 @@ function wordCount() {
   get("count").textContent = count + (count === 1 ? " word" : " words");
 }
 
+function updateProgress() {
+  const checked = current.review.filter(
+    (item) => item.status !== statuses[0],
+  ).length;
+  const questions = current.review.filter((item) =>
+    ["Unclear", "Missing"].includes(item.status),
+  ).length;
+  get("progress").textContent =
+    checked +
+    " of " +
+    current.review.length +
+    " reviewed · " +
+    questions +
+    (questions === 1 ? " needs clarification" : " need clarification");
+}
 function save() {
   current.title = title.value;
   current.text = text.value;
   wordCount();
+  updateProgress();
   if (!current.id && !hasContent(current)) return;
   try {
     current = book.save(current);
+    showError("");
     dirty = false;
     get("saved").textContent = "Saved in this browser";
   } catch {
@@ -89,17 +95,24 @@ function save() {
 function renderBrief() {
   title.value = current.title;
   text.value = current.text;
+  get("add-topic").reset();
+  get("topic").setCustomValidity("");
   wordCount();
-  get("saved").textContent = current.id
-    ? "Saved in this browser"
-    : "Saves as you type";
+  updateProgress();
+  get("saved").textContent = dirty
+    ? "Unsaved"
+    : current.id
+      ? "Saved in this browser"
+      : "Saves as you type";
   get("items").replaceChildren();
   for (const item of current.review) {
     const row = document.createElement("div");
     row.className = "item";
-    const label = document.createElement("label");
+    const label = document.createElement("div");
     label.className = "line";
-    label.textContent = item.topic;
+    const name = document.createElement("strong");
+    name.textContent = item.topic;
+    label.append(name);
     const select = document.createElement("select");
     select.setAttribute("aria-label", item.topic + " status");
     for (const status of statuses) select.add(new Option(status, status));
@@ -109,6 +122,22 @@ function renderBrief() {
       save();
     });
     label.append(select);
+    if (!topics.includes(item.topic)) {
+      const remove = document.createElement("button");
+      remove.setAttribute("aria-label", "Remove " + item.topic);
+      const icon = document.createElement("i");
+      icon.dataset.lucide = "x";
+      remove.append(icon);
+      remove.onclick = () => {
+        if (!window.confirm("Remove “" + item.topic + "” and its note?"))
+          return;
+        current.review = current.review.filter((row) => row !== item);
+        row.remove();
+        save();
+        get("topic").focus();
+      };
+      label.append(remove);
+    }
     const note = document.createElement("textarea");
     note.rows = 1;
     note.placeholder = "Add a note or question…";
@@ -121,7 +150,33 @@ function renderBrief() {
     row.append(label, note);
     get("items").append(row);
   }
+  renderIcons();
 }
+
+const topic = get("topic");
+topic.oninput = () => topic.setCustomValidity("");
+get("add-topic").onsubmit = (event) => {
+  event.preventDefault();
+  const value = topic.value.trim();
+  if (
+    !value ||
+    current.review.some(
+      (item) => item.topic.toLowerCase() === value.toLowerCase(),
+    )
+  ) {
+    topic.setCustomValidity(
+      value
+        ? "This requirement is already on the list."
+        : "Enter a requirement.",
+    );
+    topic.reportValidity();
+    return;
+  }
+  current.review.push({ topic: value, status: statuses[0], note: "" });
+  save();
+  renderBrief();
+  get("items").lastElementChild.querySelector("select").focus();
+};
 
 function openBrief(next) {
   if (dirty && !window.confirm("Discard changes that couldn’t be saved?"))
@@ -131,8 +186,8 @@ function openBrief(next) {
   showError("");
   current = next;
   renderBrief();
-  location.hash = "workspace";
-  get("workspace").scrollIntoView();
+
+  document.body.scrollIntoView();
   title.focus({ preventScroll: true });
 }
 
@@ -198,7 +253,7 @@ function library() {
     body.append(row);
   }
   const add = document.createElement("button");
-  add.className = "btn dark";
+  add.className = "btn";
   add.dataset.action = "new";
   add.textContent = "New brief";
   body.append(add);
@@ -206,13 +261,12 @@ function library() {
 }
 
 document.addEventListener("click", (event) => {
-  if (event.target.closest("dialog a")) panel.close();
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (action === "new" || action === "example")
     openBrief(createBrief(action === "example"));
   if (action === "library") library();
-  if (action === "help" || action === "menu") {
-    dialog(action === "help" ? "How it works" : "Menu");
+  if (action === "help") {
+    dialog("How it works");
     body.append(get(action).content.cloneNode(true));
     renderIcons();
   }
@@ -243,4 +297,3 @@ window.addEventListener("beforeunload", (event) => {
   }
 });
 renderBrief();
-renderIcons();

@@ -1,14 +1,8 @@
 #workspace {
-  background: var(--stone);
-  min-height: 100svh;
-  padding: calc(var(--nav) + 44px) 0 56px;
-  outline: none;
+  padding: 32px 0;
 }
 .toolbar {
-  margin-bottom: 32px;
-}
-.toolbar .btn {
-  min-height: 44px;
+  margin-bottom: 24px;
 }
 .app-frame {
   display: grid;
@@ -19,7 +13,7 @@
 }
 .editor,
 .review {
-  padding: clamp(24px, 3vw, 48px);
+  padding: clamp(22px, 2.25vw, 32px);
 }
 .editor {
   display: flex;
@@ -62,7 +56,7 @@ textarea {
 .review {
   border-left: 1px solid var(--line);
 }
-.review h3,
+.review h2,
 dialog h2 {
   font-size: 36px;
 }
@@ -72,6 +66,33 @@ dialog h2 {
 }
 .item + .item {
   margin-top: 12px;
+}
+.item strong {
+  margin-right: auto;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.item .line {
+  gap: 8px;
+}
+.item button {
+  width: 36px;
+  flex-shrink: 0;
+}
+#add-topic {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+#add-topic input {
+  min-width: 0;
+}
+#add-topic button {
+  background: var(--hover);
+}
+#add-topic button:hover {
+  background: var(--ink);
 }
 .item textarea {
   display: block;
@@ -165,14 +186,10 @@ dialog strong {
   }
 }
 @media (max-width: 560px) {
-  .toolbar h2 {
+  .toolbar h1 {
     font-size: 32px;
   }
-  .toolbar .btn {
-    font-size: 14px;
-    gap: 4px;
-    padding-inline: 10px;
-  }
+
   .toolbar {
     margin-bottom: 20px;
     gap: 8px;
@@ -191,6 +208,6 @@ dialog strong {
     gap: 4px;
   }
   #workspace {
-    padding-top: calc(var(--nav) + 28px);
+    padding-top: 18px;
   }
 }

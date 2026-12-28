@@ -23,6 +23,7 @@ export function createBrief(example = false) {
 
 export function hasContent(brief) {
   return Boolean(
+    brief.review.length > topics.length ||
     brief.title.trim() ||
     brief.text.trim() ||
     brief.review.some(
@@ -61,10 +62,11 @@ export function notebook(storage) {
           typeof entry.title === "string" &&
           typeof entry.text === "string" &&
           Array.isArray(entry.review) &&
-          entry.review.length === topics.length &&
+          entry.review.length >= topics.length &&
           entry.review.every(
             (row, index) =>
-              row.topic === topics[index] &&
+              typeof row?.topic === "string" &&
+              (index >= topics.length || row.topic === topics[index]) &&
               statuses.includes(row.status) &&
               typeof row.note === "string",
           )

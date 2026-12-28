@@ -4,7 +4,7 @@ BriefReady is a browser notebook for reviewing project briefs. Drafts are stored
 
 ## Development
 
-Use Node.js 22.12+ or 24 LTS with npm. Run these commands from the repository root.
+Use Node.js 24.15+ LTS with npm. Run these commands from the repository root.
 
 - `npm ci` installs the locked dependencies.
 - `npm run dev` serves the site with live updates.
