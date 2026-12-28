@@ -8,6 +8,22 @@
 #panel-body [hidden] {
   display: none;
 }
+dialog:has(#document-kind) {
+  width: min(92%, 680px);
+}
+#document-kind {
+  max-width: 100%;
+}
+#panel-body:has(#document-kind) pre {
+  max-height: 38svh;
+  padding: 20px;
+}
+@media (max-width: 560px) {
+  #panel-body:has(#document-kind) select {
+    width: 100%;
+    font-size: 16px;
+  }
+}
 .gemini-results {
   margin-bottom: 20px;
 }

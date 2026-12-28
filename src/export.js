@@ -1,42 +1,32 @@
 import { questionFor, needsAnswer, copyText } from "./questions.js";
-import { questions, formatAnswer } from "./interview.js";
+import { questions, formatAnswer, inferAnswers } from "./interview.js";
+import { applyAnalysis } from "./analysis.js";
+import { deliverable, documents } from "./deliverables.js";
 import { assess } from "./assessment.js";
 
-export function report(brief, { markdown = false, includeNotes = false } = {}) {
+function reviewSections(brief, includeNotes) {
   const sections = [];
-  const paragraph = (value) =>
-    markdown ? value.replace(/[\\\x60*_{}[\]()<>#+!|~&-]/g, "\\$&") : value;
   const section = (name, content) => {
-    if (content.length)
-      sections.push(
-        (markdown ? "## " : "") + name + "\n\n" + content.join("\n"),
-      );
+    if (content.length) sections.push({ heading: name, lines: content });
   };
-  const title = brief.title.trim() || "Untitled project";
-  sections.push((markdown ? "# " : "") + paragraph(title));
   const decisions = brief.review.filter((item) => item.resolved);
   section(
     "Confirmed decisions",
-    decisions.map(
-      (item) => "- " + paragraph(item.topic + " — " + item.answer.trim()),
-    ),
+    decisions.map((item) => "- " + item.topic + " — " + item.answer.trim()),
   );
-  section(
-    "Project brief",
-    brief.text.trim() ? [paragraph(brief.text.trim())] : [],
-  );
+  section("Project brief", brief.text.trim() ? [brief.text.trim()] : []);
   section(
     "Requirements",
     brief.review.map((item) => {
       const label = item.status + (item.automatic ? " (suggested)" : "");
-      return "- " + paragraph(item.topic + " — " + label);
+      return "- " + item.topic + " — " + label;
     }),
   );
   section(
     "Open questions",
     brief.review
       .filter(needsAnswer)
-      .map((item, index) => index + 1 + ". " + paragraph(questionFor(item))),
+      .map((item, index) => index + 1 + ". " + questionFor(item)),
   );
   const tree = brief.interview;
   if (tree) {
@@ -53,19 +43,17 @@ export function report(brief, { markdown = false, includeNotes = false } = {}) {
         .map(
           (q) =>
             "- " +
-            paragraph(
-              q.prompt +
-                " — " +
-                formatAnswer(q.answer) +
-                (tree.inferred.includes(q.id) ? " (from brief)" : ""),
-            ),
+            q.prompt +
+            " — " +
+            formatAnswer(q.answer) +
+            (tree.inferred.includes(q.id) ? " (from brief)" : ""),
         ),
     );
     section(
       "Remaining questions",
       brief.analyzed === false
         ? []
-        : result.pending.map((q) => "- " + paragraph(q.prompt)),
+        : result.pending.map((q) => "- " + q.prompt),
     );
     section(
       "Feasibility",
@@ -81,40 +69,74 @@ export function report(brief, { markdown = false, includeNotes = false } = {}) {
             ...result.lines.map(
               (line) => line.label + " — " + line.hours + " h",
             ),
-          ].map((line) => "- " + paragraph(line)),
+          ].map((line) => "- " + line),
     );
   }
   if (includeNotes) {
     const notes = [];
     for (const item of brief.review) {
       if (item.note.trim())
-        notes.push("- " + paragraph(item.topic + " — " + item.note.trim()));
+        notes.push("- " + item.topic + " — " + item.note.trim());
       if (!item.resolved && item.answer?.trim())
         notes.push(
-          "- " +
-            paragraph(item.topic + " (draft answer) — " + item.answer.trim()),
+          "- " + item.topic + " (draft answer) — " + item.answer.trim(),
         );
     }
     section("Internal notes", notes);
   }
-  return sections.join("\n\n") + "\n";
+  return sections;
 }
 
-export function filename(title, markdown) {
+export function documentData(brief, kind = "brief", includeNotes = false) {
+  const title = brief.title.trim() || "Untitled project";
+  if (kind === "brief")
+    return { title, kind, sections: reviewSections(brief, includeNotes) };
+  // A new report can analyze a pasted brief without changing the saved draft.
+  const copy = structuredClone({ ...brief, versions: undefined });
+  if (!copy.analyzed && copy.text.trim()) applyAnalysis(copy);
+  if (copy.analyzed === false && !copy.text.trim()) delete copy.analyzed;
+  inferAnswers(copy);
+  return { title, kind, sections: deliverable(copy, kind) };
+}
+
+function renderText({ title, kind, sections }, markdown) {
+  const escape = (value) =>
+    markdown ? value.replace(/[\\\x60*_{}[\]()<>#+!|~&-]/g, "\\$&") : value;
+  const heading = kind === "brief" ? title : title + " - " + documents[kind];
+  const blocks = [(markdown ? "# " : "") + escape(heading)];
+  for (const { heading, lines } of sections) {
+    const content = lines.map((line) => {
+      const marker = line.match(/^(?:- |\d+\. )/)?.[0] ?? "";
+      return marker + escape(line.slice(marker.length));
+    });
+    blocks.push(
+      (markdown ? "## " : "") +
+        escape(heading) +
+        "\n\n" +
+        content.join(markdown ? "  \n" : "\n"),
+    );
+  }
+  return blocks.join("\n\n") + "\n";
+}
+export function report(
+  brief,
+  { markdown = false, includeNotes = false, kind = "brief" } = {},
+) {
+  return renderText(documentData(brief, kind, includeNotes), markdown);
+}
+
+export function filename(title, markdown, kind = "brief") {
   const stem = title
     .trim()
     .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 72);
-  return (stem || "project") + "-brief." + (markdown ? "md" : "txt");
+  return (stem || "project") + "-" + kind + "." + (markdown ? "md" : "txt");
 }
 
-function download(title, markdown, value) {
-  const file = new Blob([value], {
-    type: (markdown ? "text/markdown" : "text/plain") + ";charset=utf-8",
-  });
+function download(name, file) {
   const link = document.createElement("a");
-  link.download = filename(title, markdown);
+  link.download = name;
   link.href = URL.createObjectURL(file);
   document.body.append(link);
   link.click();
@@ -127,20 +149,55 @@ export function showExport(body, brief) {
     document.getElementById("export-options").content.cloneNode(true),
   );
   const format = body.querySelector("select");
+  const kind = body.querySelector("#document-kind");
+  const button = body.querySelector("#download");
   const notes = body.querySelector("input");
   const preview = body.querySelector("pre");
   const feedback = body.querySelector("[role=status]");
+  let data;
   function update() {
     feedback.replaceChildren();
-    preview.textContent = report(brief, {
-      markdown: format.value === "md",
-      includeNotes: notes.checked,
-    });
+    notes.parentElement.hidden = kind.value !== "brief";
+    data = documentData(brief, kind.value, notes.checked);
+    preview.textContent = renderText(data, format.value === "md");
+    button.textContent =
+      format.value === "pdf" ? "Download PDF" : "Download file";
   }
-  format.onchange = notes.onchange = update;
+  kind.onchange = format.onchange = notes.onchange = update;
   update();
   body.querySelector("#copy").onclick = () =>
     copyText(preview.textContent, feedback);
-  body.querySelector("#download").onclick = () =>
-    download(brief.title, format.value === "md", preview.textContent);
+  button.onclick = async () => {
+    const markdown = format.value === "md";
+    const name = filename(brief.title, markdown, kind.value);
+    if (format.value !== "pdf") {
+      download(
+        name,
+        new Blob([preview.textContent], {
+          type: (markdown ? "text/markdown" : "text/plain") + ";charset=utf-8",
+        }),
+      );
+      return;
+    }
+    button.disabled = true;
+    feedback.textContent = "Preparing PDF…";
+    const selected = data;
+    try {
+      const { createPDF } = await import("./pdf.js");
+      const file = await createPDF(selected);
+      if (
+        !button.isConnected ||
+        !body.closest("dialog").open ||
+        selected !== data
+      )
+        return;
+      download(name.replace(/\.txt$/, ".pdf"), file);
+      feedback.textContent = "PDF ready.";
+    } catch {
+      feedback.textContent =
+        "Could not create the PDF. Try a text download or a shorter brief.";
+    } finally {
+      button.disabled = false;
+    }
+  };
 }
