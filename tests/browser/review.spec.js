@@ -248,6 +248,35 @@ test("the guided interview updates time, cost and dependencies as the scope chan
   await expect(panel.locator("pre")).not.toContainText("Razorpay");
 });
 
+test("website checks open a specific branch directly from the editor", async ({
+  page,
+}) => {
+  await page
+    .locator("#text")
+    .fill(
+      "Build a responsive website with a contact form and existing hosting. Pages: Home, Gallery, Contact.",
+    );
+  await page.locator("#analyze").click();
+  const tree = page.locator("#question-tree");
+  const checks = page.locator("#site-checks");
+  await expect(tree).toContainText("Form destination");
+  await expect(tree).toContainText("Responsive");
+  await expect(checks).toContainText("Colour schemeMissing");
+  await checks.getByRole("button", { name: /Colour scheme/ }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Create a palette").check();
+  await dialog.getByText("Save and next").click();
+  await dialog.getByRole("textbox").fill("Warm neutrals with orange accents");
+  await dialog.getByText("Save and next").click();
+  await page.keyboard.press("Escape");
+  await expect(tree).toContainText("Warm neutrals");
+  await tree.getByRole("button", { name: /Hosting access/ }).click();
+  await dialog.getByLabel("No", { exact: true }).check();
+  await dialog.getByText("Save and next").click();
+  await dialog.getByText("View feasibility").click();
+  await expect(dialog).toContainText("Arrange deployment access");
+});
+
 test("inferred answers skip known steps and local AI failure keeps manual follow-ups usable", async ({
   page,
 }) => {

@@ -82,13 +82,19 @@
               </button>
             </div>
             <div class="guide-actions">
+              <h2 id="tree-title">Question tree</h2>
+              <p id="plan-status"></p>
               <div class="line">
                 <button class="btn" data-action="interview">
                   Guided questions
                 </button>
                 <button data-action="feasibility">Check feasibility</button>
               </div>
-              <p id="plan-status"></p>
+              <div
+                id="question-tree"
+                aria-labelledby="tree-title"
+                role="group"
+              ></div>
             </div>
           </section>
           <section class="review" aria-labelledby="review-title">
@@ -99,6 +105,7 @@
               </button>
             </div>
             <p id="progress" role="status"></p>
+            <div id="site-checks"></div>
             <div id="items"></div>
             <form id="add-topic">
               <input

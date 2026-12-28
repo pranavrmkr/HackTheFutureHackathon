@@ -31,6 +31,18 @@ function breakdown(tree, a) {
     });
   }
   add("Base build", a.baseHours, false);
+  if (a.palette === "Create a palette") add("Palette design", 3);
+  if (a.logo === "Design a logo") add("Logo design", 8);
+  if (a.typography === "Designer chooses") add("Font selection", 2);
+  if (a.responsive === "Responsive") add("Responsive layouts and testing", 8);
+  if (a.content === "Create content") add("Copy and image preparation", 8);
+  if (a.cms === "Yes") add("Content management", 12);
+  if (a.forms === "Yes") add("Contact form", 4);
+  if (a.destination === "CRM") add("CRM integration", 8);
+  if (a.seo === "Basic SEO" || a.seo === "Keyword research")
+    add("Search optimisation", a.seo === "Basic SEO" ? 4 : 10);
+  if (a.hosting === "Set up hosting") add("Hosting setup", 4);
+  if (a.domain === "New domain") add("Domain setup", 2);
   if (["Online", "Both"].includes(a.payment)) add("Online checkout", 16);
   for (const method of a.methods ?? []) add("Payment · " + method, 4);
   for (const method of a.offline ?? []) add("Collection · " + method, 4);
@@ -58,6 +70,7 @@ export function feasibility(tree) {
   const lines = breakdown(tree, a);
   const effort = round(lines.reduce((sum, line) => sum + line.hours, 0));
   const issues = [];
+  for (const q of rows) if (websiteIssue(q)) issues.push(websiteIssue(q));
   const details = [];
   let days = a.days;
   if (a.start && a.deadline) days = workingDays(a.start, a.deadline);
@@ -165,4 +178,25 @@ export function feasibility(tree) {
     needed,
     cost,
   };
+}
+
+const dependencies = {
+  palette: [
+    "Decide later",
+    "Agree on a colour scheme before approving the design.",
+  ],
+  logo: ["Waiting for files", "Request the logo files or choose a text logo."],
+  content: [
+    "Waiting on client",
+    "Agree on a date for the client to supply copy and images.",
+  ],
+  hosting: ["Undecided", "Choose a hosting provider before deployment."],
+  crmReady: ["No", "Arrange CRM access or choose another form destination."],
+  hostReady: ["No", "Arrange deployment access with the hosting provider."],
+  dnsReady: ["No", "Arrange permission to update the domain records."],
+  registered: ["No", "Register the domain before scheduling launch."],
+};
+export function websiteIssue(q) {
+  const rule = dependencies[q.id];
+  return rule && q.answer === rule[0] ? rule[1] : undefined;
 }

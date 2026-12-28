@@ -25,7 +25,12 @@ import { applyAnalysis, invalidateAnalysis } from "./analysis.js";
 import { showVersions } from "./versions.js";
 import { showExport } from "./export.js";
 import { needsAnswer, showQuestions } from "./questions.js";
-import { inferAnswers, questions as interviewQuestions } from "./interview.js";
+import {
+  inferAnswers,
+  questions as interviewQuestions,
+  setAnswer,
+} from "./interview.js";
+import { renderTree } from "./tree.js";
 import { showInterview } from "./interview-ui.js";
 import { feasibility } from "./feasibility.js";
 
@@ -106,6 +111,7 @@ function updateProgress() {
           result.status;
   }
   get("plan-status").textContent = message;
+  renderTree(get("question-tree"), get("site-checks"), tree);
   get("export").disabled = !hasContent(current);
   get("history").disabled = !hasContent(current) && !current.versions?.length;
   get("analyze").disabled = !text.value.trim();
@@ -432,10 +438,17 @@ document.addEventListener("click", (event) => {
       applyAnalysis(current);
       renderItems();
     }
-    inferAnswers(current);
+    const tree = inferAnswers(current);
+    const { question, feature } = event.target.closest("[data-action]").dataset;
+    if (feature && !tree.answers.features)
+      setAnswer(tree, "features", [feature]);
+    const rows = interviewQuestions(tree);
+    const start =
+      rows.find((q) => q.id === question)?.id ??
+      rows.find((q) => q.section === feature)?.id;
     save();
     dialog("Guided questions");
-    showInterview(body, current, save, action === "feasibility");
+    showInterview(body, current, save, action === "feasibility", start);
   }
   if (action === "help") {
     dialog("How it works");

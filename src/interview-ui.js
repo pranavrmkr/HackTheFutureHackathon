@@ -163,7 +163,7 @@ function report(tree, result, redraw) {
   return area;
 }
 
-export function showInterview(body, brief, save, showReport) {
+export function showInterview(body, brief, save, showReport, start) {
   const tree = brief.interview;
   const dialog = body.closest("dialog");
   let last;
@@ -297,6 +297,8 @@ export function showInterview(body, brief, save, showReport) {
   render(
     showReport
       ? undefined
-      : (questions(tree).find((q) => q.answer === undefined)?.id ?? "features"),
+      : (start ??
+          questions(tree).find((q) => q.answer === undefined)?.id ??
+          "features"),
   );
 }

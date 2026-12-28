@@ -205,11 +205,159 @@ const dashboard = many(
   ],
 );
 
+const website = [
+  choose(
+    "palette",
+    "Colour scheme",
+    "How should we choose the website colours?",
+    ["Use existing colours", "Create a palette", "Decide later"],
+    [
+      when(
+        "Use existing colours",
+        free(
+          "colours",
+          "Brand colours",
+          "Which colour names or hex codes should we use?",
+        ),
+      ),
+      when(
+        "Create a palette",
+        free(
+          "mood",
+          "Visual direction",
+          "What mood, colours or reference sites should guide the design?",
+        ),
+      ),
+    ],
+  ),
+  choose("logo", "Logo", "What logo should the site use?", [
+    "Provided",
+    "Design a logo",
+    "Text only",
+    "Waiting for files",
+  ]),
+  choose(
+    "typography",
+    "Typography",
+    "Who chooses the fonts?",
+    ["Use brand fonts", "Designer chooses"],
+    [
+      when(
+        "Use brand fonts",
+        free(
+          "fonts",
+          "Brand fonts",
+          "Which fonts are approved for headings and body text?",
+        ),
+      ),
+    ],
+  ),
+  free("pages", "Pages", "Which pages should be ready at launch?"),
+  choose("responsive", "Mobile layout", "Which layouts should we support?", [
+    "Responsive",
+    "Desktop only",
+    "Mobile only",
+  ]),
+  choose("content", "Copy and images", "Who supplies the copy and images?", [
+    "Materials ready",
+    "Waiting on client",
+    "Create content",
+  ]),
+  yesNo(
+    "cms",
+    "Content management",
+    "Should the client edit content without code?",
+    [
+      when(
+        "Yes",
+        free(
+          "editable",
+          "Editable sections",
+          "Which pages or sections should be editable?",
+        ),
+      ),
+    ],
+  ),
+  yesNo(
+    "forms",
+    "Contact forms",
+    "Do visitors need a contact or enquiry form?",
+    [
+      when(
+        "Yes",
+        choose(
+          "destination",
+          "Form destination",
+          "Where should submissions go?",
+          ["Email inbox", "CRM", "Site dashboard"],
+          [
+            when(
+              "CRM",
+              yesNo(
+                "crmReady",
+                "CRM access",
+                "Is integration access to the CRM available?",
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  ),
+  choose(
+    "seo",
+    "Search visibility",
+    "How much search optimisation is needed?",
+    ["Basic SEO", "Keyword research", "Keep private"],
+  ),
+  choose(
+    "hosting",
+    "Hosting",
+    "Where will the website run?",
+    ["Existing hosting", "Set up hosting", "Undecided"],
+    [
+      when(
+        "Existing hosting",
+        yesNo(
+          "hostReady",
+          "Hosting access",
+          "Does the team have deployment access?",
+        ),
+      ),
+    ],
+  ),
+  choose(
+    "domain",
+    "Domain",
+    "What is the plan for the web address?",
+    ["Existing domain", "New domain", "Use host address"],
+    [
+      when(
+        "Existing domain",
+        yesNo(
+          "dnsReady",
+          "Domain access",
+          "Can the team update the domain records?",
+        ),
+      ),
+      when(
+        "New domain",
+        yesNo(
+          "registered",
+          "Domain registration",
+          "Has the new domain been registered?",
+        ),
+      ),
+    ],
+  ),
+];
+
 export const scope = many(
   "features",
   "Scope",
   "Which areas should we cover beyond the base build?",
   [
+    "Website",
     "Payments",
     "Sign-in",
     "Notifications",
@@ -218,6 +366,7 @@ export const scope = many(
     "Base build only",
   ],
   [
+    ...website.map((node) => when("Website", node)),
     when("Payments", payments),
     when("Sign-in", accounts),
     when("Notifications", alerts),
@@ -547,6 +696,10 @@ export function inferAnswers(brief) {
     pairs.filter(([, re]) => re.test(positive)).map(([key]) => key);
   const detected = matches([
     [
+      "Website",
+      /\b(web\s?sites?|landing pages?|online stores?|web pages?|e-?commerce sites?|portfolio sites?|site redesign|build (?:a |the )?site)\b/i,
+    ],
+    [
       "Payments",
       /\b(payments?|checkout|upi|stripe|razorpay|cash on delivery)\b/i,
     ],
@@ -573,6 +726,7 @@ export function inferAnswers(brief) {
   );
   const values = {
     features: detected.length ? detected : undefined,
+    ...websiteAnswers(source, positive),
     payment:
       online && offline
         ? "Both"
@@ -670,4 +824,46 @@ export function inferAnswers(brief) {
   )
     delete tree.answers.gatewayReady;
   return tree;
+}
+
+function websiteAnswers(source, positive) {
+  const values = {};
+  const colours =
+    positive.match(/#[\da-f]{6}\b|#[\da-f]{3}\b/gi) ??
+    positive.match(
+      /\b(?:navy|blue|black|white|teal|green|red|orange|yellow|purple|pink|grey|gray|ivory|beige|gold)\b/gi,
+    );
+  if (
+    colours &&
+    (colours[0].startsWith("#") ||
+      /\b(?:colou?rs?|palette|theme|scheme)\b/i.test(positive))
+  ) {
+    values.palette = "Use existing colours";
+    values.colours = [...new Set(colours)].join(", ");
+  }
+  if (
+    /\b(?:responsive|mobile[ -]friendly|work well on phones)\b/i.test(positive)
+  )
+    values.responsive = "Responsive";
+  if (/\bdesktop only\b/i.test(positive)) values.responsive = "Desktop only";
+  if (/\b(?:contact|enquiry|inquiry) forms?\b/i.test(positive))
+    values.forms = "Yes";
+  if (/\bno (?:contact )?forms?\b/i.test(source)) values.forms = "No";
+  if (/\b(?:cms|wordpress)\b/i.test(positive)) values.cms = "Yes";
+  if (/\bno cms\b/i.test(source)) values.cms = "No";
+  if (/\bbasic seo\b/i.test(positive)) values.seo = "Basic SEO";
+  if (/\b(?:existing|own|our) hosting\b/i.test(positive))
+    values.hosting = "Existing hosting";
+  if (/\b(?:existing|own|our) domain\b/i.test(positive))
+    values.domain = "Existing domain";
+  if (
+    /\b(?:logo (?:is )?(?:ready|provided)|provide (?:the |a )?logo)\b/i.test(
+      positive,
+    )
+  )
+    values.logo = "Provided";
+  const pages = source.match(/\bpages?\s*:\s*([^.!?\r\n]{2,300})/i);
+  if (pages && !/\b(?:tbd|unsure|unknown)\b/i.test(pages[1]))
+    values.pages = pages[1].trim();
+  return values;
 }
