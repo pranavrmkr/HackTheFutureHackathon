@@ -51,27 +51,45 @@ export function readText(name, bytes) {
 
 const prefix = "briefready:v1:";
 
+function validState(entry) {
+  return (
+    typeof entry?.title === "string" &&
+    typeof entry.text === "string" &&
+    Array.isArray(entry.review) &&
+    entry.review.length >= topics.length &&
+    entry.review.every(
+      (row, index) =>
+        typeof row?.topic === "string" &&
+        (index >= topics.length || row.topic === topics[index]) &&
+        statuses.includes(row.status) &&
+        typeof row.note === "string" &&
+        (row.question === undefined || typeof row.question === "string") &&
+        (row.answer === undefined || typeof row.answer === "string") &&
+        (!row.resolved || (row.status === "Confirmed" && row.answer?.trim())),
+    )
+  );
+}
+
+export class DraftConflict extends Error {}
+
 export function notebook(storage) {
   function list() {
     const entries = [];
     for (let i = 0; i < storage.length; i++) {
       const key = storage.key(i);
-      if (!key.startsWith(prefix)) continue;
+      if (!key?.startsWith(prefix)) continue;
       try {
         const entry = JSON.parse(storage.getItem(key));
-        if (
-          typeof entry.title === "string" &&
-          typeof entry.text === "string" &&
-          Array.isArray(entry.review) &&
-          entry.review.length >= topics.length &&
-          entry.review.every(
-            (row, index) =>
-              typeof row?.topic === "string" &&
-              (index >= topics.length || row.topic === topics[index]) &&
-              statuses.includes(row.status) &&
-              typeof row.note === "string",
-          )
-        ) {
+        if (validState(entry)) {
+          if (entry.versions !== undefined) {
+            entry.versions = Array.isArray(entry.versions)
+              ? entry.versions.filter(
+                  (version) =>
+                    validState(version?.state) &&
+                    typeof version.label === "string",
+                )
+              : [];
+          }
           entries.push({ ...entry, id: key.slice(prefix.length) });
         }
       } catch (error) {
@@ -81,9 +99,27 @@ export function notebook(storage) {
     return entries.sort((a, b) => b.updated - a.updated);
   }
 
+  // Older saved drafts predate revision IDs. Comparing timestamps keeps them editable.
+  function assertCurrent(brief) {
+    const stored = JSON.parse(storage.getItem(prefix + brief.id) ?? "null");
+    if (
+      !stored ||
+      stored.revision !== brief.revision ||
+      stored.updated !== brief.updated
+    ) {
+      throw new DraftConflict("This brief changed in another tab.");
+    }
+  }
+
   function save(brief) {
+    if (brief.id) assertCurrent(brief);
     const id = brief.id ?? crypto.randomUUID();
-    const entry = { ...brief, id, updated: Date.now() };
+    const entry = {
+      ...brief,
+      id,
+      updated: Date.now(),
+      revision: crypto.randomUUID(),
+    };
     storage.setItem(prefix + id, JSON.stringify(entry));
     return entry;
   }
@@ -91,8 +127,9 @@ export function notebook(storage) {
   return {
     list,
     save,
-    remove(id) {
-      storage.removeItem(prefix + id);
+    remove(entry) {
+      assertCurrent(entry);
+      storage.removeItem(prefix + entry.id);
     },
   };
 }

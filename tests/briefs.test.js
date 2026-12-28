@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createBrief, hasContent, notebook, readText } from "../src/briefs.js";
+import {
+  createBrief,
+  hasContent,
+  notebook,
+  readText,
+  DraftConflict,
+} from "../src/briefs.js";
 
 function memory() {
   const data = new Map();
@@ -33,7 +39,7 @@ test("editing and deleting a draft preserves other briefs and unrelated data", (
   first.review[1].note = "By July 10";
   book.save(first);
   assert.equal(book.list().length, 2);
-  book.remove(second.id);
+  book.remove(second);
   assert.equal(notebook(storage).list()[0].review[1].note, "By July 10");
   assert.equal(storage.getItem("unrelated"), "keep");
 });
@@ -45,6 +51,36 @@ test("failed writes are reported to the editor", () => {
     },
   });
   assert.throws(() => book.save(createBrief(true)), /Quota/);
+});
+
+test("bad data in one draft or snapshot cannot hide the rest", () => {
+  const storage = memory();
+  storage.setItem("briefready:v1:bad", "null");
+  storage.setItem(
+    "briefready:v1:old",
+    JSON.stringify({
+      ...createBrief(true),
+      versions: [null, { state: {} }],
+      updated: 1,
+    }),
+  );
+  const book = notebook(storage);
+  const [old] = book.list();
+  assert.deepEqual(old.versions, []);
+  const revised = book.save(old);
+  assert.equal(revised.id, "old");
+  assert.ok(revised.revision);
+});
+
+test("stale tabs cannot overwrite, delete or resurrect a newer draft", () => {
+  const book = notebook(memory());
+  const first = book.save(createBrief(true));
+  const newer = book.save({ ...first, title: "Updated" });
+  assert.throws(() => book.save(first), DraftConflict);
+  assert.throws(() => book.remove(first), DraftConflict);
+  assert.equal(book.list()[0].title, "Updated");
+  book.remove(newer);
+  assert.throws(() => book.save(newer), DraftConflict);
 });
 
 test("imports keep formatting and reject invalid, empty or oversized files", () => {

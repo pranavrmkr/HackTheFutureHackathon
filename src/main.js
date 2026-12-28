@@ -14,6 +14,7 @@ import {
 } from "lucide";
 import {
   createBrief,
+  DraftConflict,
   notebook,
   readText,
   statuses,
@@ -62,6 +63,21 @@ try {
 function showError(message) {
   get("error").textContent = message;
 }
+function persist(brief) {
+  if (!book) throw Error("Storage unavailable");
+  try {
+    return book.save(brief);
+  } catch (error) {
+    if (!(error instanceof DraftConflict)) throw error;
+    const name =
+      (brief.title.trim() || "Untitled project").slice(0, 130) + " (copy)";
+    const copy = book.save({ ...brief, id: undefined, title: name });
+    title.value = name;
+    get("notice").textContent =
+      "Another tab changed this brief. Your edits are saved in a separate copy.";
+    return copy;
+  }
+}
 function wordCount() {
   const count = text.value.match(/\S+/gu)?.length ?? 0;
   get("count").textContent = count + (count === 1 ? " word" : " words");
@@ -96,10 +112,11 @@ function save() {
   updateProgress();
   if (!current.id && !hasContent(current)) return;
   try {
-    current = book.save(current);
+    current = persist(current);
     showError("");
     dirty = false;
-    get("saved").textContent = "Saved in this browser";
+    if (get("saved").textContent !== "Saved in this browser")
+      get("saved").textContent = "Saved in this browser";
   } catch {
     dirty = true;
     get("saved").textContent = "Unsaved";
@@ -118,9 +135,11 @@ function renderBrief() {
   updateProgress();
   get("saved").textContent = dirty
     ? "Unsaved"
-    : current.id
-      ? "Saved in this browser"
-      : "Saves as you type";
+    : !book
+      ? "Local saving unavailable"
+      : current.id
+        ? "Saved in this browser"
+        : "Saves as you type";
   renderItems();
 }
 
@@ -251,6 +270,7 @@ function openBrief(next) {
   dirty = false;
   panel.close();
   showError("");
+  get("notice").textContent = "";
   current = next;
   renderBrief();
 
@@ -305,14 +325,18 @@ function library() {
       )
         return;
       try {
-        book.remove(entry.id);
-      } catch {
-        body.textContent = "Couldn’t delete this brief. Please try again.";
+        book.remove(entry);
+      } catch (error) {
+        body.textContent =
+          error instanceof DraftConflict
+            ? "This brief changed in another tab. Reopen My briefs to see the latest version."
+            : "Couldn’t delete this brief. Please try again.";
         return;
       }
       if (entry.id === current.id) {
         dirty = false;
         current = createBrief();
+        get("notice").textContent = "";
         renderBrief();
         showError("");
       }
@@ -345,7 +369,7 @@ document.addEventListener("click", (event) => {
       current,
       (next) => {
         try {
-          current = book.save(next);
+          current = persist(next);
         } catch {
           return null;
         }
@@ -370,7 +394,7 @@ document.addEventListener("click", (event) => {
 get("close").onclick = () => panel.close();
 title.oninput = save;
 text.oninput = () => {
-  if (current.analyzed) {
+  if (current.analyzed || current.review.some((item) => item.automatic)) {
     invalidateAnalysis(current);
     renderItems();
   }

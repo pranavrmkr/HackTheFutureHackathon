@@ -152,7 +152,6 @@ export function applyAnalysis(brief) {
 }
 
 export function invalidateAnalysis(brief) {
-  if (!brief.analyzed) return;
   for (const row of brief.review) {
     if (row.automatic) row.status = "Unreviewed";
     delete row.suggestion;
