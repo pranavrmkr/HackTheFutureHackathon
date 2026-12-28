@@ -14,6 +14,10 @@ BriefReady is a browser notebook for reviewing project briefs. Drafts and versio
 
 ## How the interview works
 
+Use the arrows beside a branch to expand or collapse it. Open items are red, inferred answers and dependencies requiring action are amber, and explicit answers are green. The completeness score counts confirmed checklist items and answered, unblocked questions divided by all checklist items and reachable questions. Completing a branch can reveal more work. A full score can still have a budget gap or conflicting requirements.
+
+Local checks flag potential conflicts such as offline-only operation with live cloud syncing. Review the brief and saved answers to correct them. The feasibility report counts integration drivers, estimates the minimum team size for the available days and tests the same plan with 20% more effort. The extra effort is a scenario and does not change the base estimate.
+
 The question definitions and answer rules live in `src/interview.js`. Choose **Other** for custom scope. After saving a feature answer, expand **Add a follow-up manually or with Gemini Flash**. Choose the parent answer, write or review a question, then add it. Follow-ups can have their own children. Enter zero extra hours when a clarification is already covered.
 
 ## Optional Gemini Flash setup
@@ -21,6 +25,10 @@ The question definitions and answer rules live in `src/interview.js`. Choose **O
 1. Create a key in [Google AI Studio](https://aistudio.google.com/apikey).
 2. In the project root next to `package.json`, create `.env.local` from `.env.example` if needed. Set `GEMINI_API_KEY=your_key_here`. Keep this file out of Git. Never prefix the key with `VITE_`.
 3. Run `npm run dev` or use the running preview. It reads the key on each request. Select **Ask Gemini Flash** to request a suggestion. This sends a short brief excerpt, related decisions and the chosen answer through `/api/question` to Google. Internal notes and saved versions are excluded. Only send material you have permission to share.
+
+Use **Review with Gemini Flash** and then **Send brief to Gemini** for up to eight additional requirements or conflicts. This sends the first 16,000 characters of the brief. Check the quoted evidence before adding suggestions. Selected checks enter the checklist as unclear. Resolve them using **Follow-ups**.
+
+Within **Guided questions**, enable automatic suggestions to request a follow-up when you save a changed feature answer. The setting resets when the interview closes. Suggestions require review before they enter the tree. Common answers also have local prompts that work without Gemini.
 
 The endpoint uses the [Gemini Flash latest alias](https://ai.google.dev/gemini-api/docs/models) and the [generateContent API](https://ai.google.dev/api/generate-content). Manual questions, analysis and feasibility work without a key.
 

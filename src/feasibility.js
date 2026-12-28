@@ -120,7 +120,7 @@ export function feasibility(tree) {
     details.push(
       "Staffing · " +
         requiredPeople +
-        " people needed at " +
+        (requiredPeople === 1 ? " person needed at " : " people needed at ") +
         a.hours +
         " h per day, " +
         a.people +

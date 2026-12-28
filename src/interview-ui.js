@@ -167,7 +167,8 @@ export function showInterview(body, brief, save, showReport, start) {
   const tree = brief.interview;
   const dialog = body.closest("dialog");
   let last;
-  function render(id) {
+  let automatic = false;
+  function render(id, afterSave = false) {
     body.querySelector("details")?.dispatchEvent(new Event("cancel"));
     const rows = questions(tree);
     const result = assess(brief).plan;
@@ -211,13 +212,17 @@ export function showInterview(body, brief, save, showReport, start) {
           (value) => {
             setAnswer(tree, id, value);
             save();
-            if (node.section !== "Delivery plan" && !id.endsWith("-hours"))
-              last = id;
+            const feature =
+              node.section !== "Delivery plan" &&
+              !id.endsWith("-hours") &&
+              node.depth < 8;
+            if (feature) last = id;
             const updated = questions(tree);
             const pending = (q) => q.answer === undefined;
             render(
               updated.slice(index + 1).find(pending)?.id ??
                 updated.find(pending)?.id,
+              feature && JSON.stringify(node.answer) !== JSON.stringify(value),
             );
           },
           () => render(next()),
@@ -243,11 +248,44 @@ export function showInterview(body, brief, save, showReport, start) {
         }),
       );
     }
+    if (
+      node &&
+      node.section !== "Delivery plan" &&
+      !node.id.endsWith("-hours")
+    ) {
+      const label = el(
+        "label",
+        "Automatically suggest follow-ups with Gemini during this interview",
+        "include",
+      );
+      const toggle = el("input");
+      toggle.type = "checkbox";
+      toggle.checked = automatic;
+      toggle.onchange = () => {
+        automatic = toggle.checked;
+        if (!automatic)
+          content.querySelector("details")?.dispatchEvent(new Event("cancel"));
+      };
+      label.prepend(toggle);
+      content.append(
+        label,
+        el(
+          "p",
+          "When enabled, saving a feature answer sends it, a brief excerpt and related decisions to Google.",
+        ),
+      );
+    }
     content.append(
-      followUpEditor(brief, node?.answer !== undefined ? id : last, (child) => {
-        save();
-        render(child);
-      }),
+      followUpEditor(
+        brief,
+        node?.answer !== undefined ? id : last,
+        (child) => {
+          save();
+          render(child);
+        },
+        afterSave,
+        automatic,
+      ),
     );
     outline.append(
       el("strong", "Question tree"),

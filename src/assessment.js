@@ -20,9 +20,11 @@ export function conflicts(brief, rows) {
   const says = (re) => statements.some((s) => re.test(s));
   const a = Object.fromEntries(rows.map((q) => [q.id, q.answer]));
   const issues = [];
-  const offline = says(
-    /\b(?:offline[ -]only|entirely offline|only offline|no (?:network|internet)(?: access)? allowed|never connect to the internet)\b/i,
-  );
+  const offline =
+    requires(/\b(?:offline[ -]only|entirely offline|only offline)\b/i) ||
+    says(
+      /\b(?:no (?:network|internet)(?: access)? allowed|never connect to the internet)\b/i,
+    );
   if (
     offline &&
     (requires(
