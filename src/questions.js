@@ -84,11 +84,17 @@ export function showQuestions(body, brief, save, refresh) {
     const heading = card.querySelector("strong");
     heading.textContent = item.topic;
     const [question, answer] = card.querySelectorAll("textarea");
+    question.setAttribute("aria-label", "Question for " + item.topic);
+    answer.setAttribute("aria-label", "Client answer for " + item.topic);
     const button = card.querySelector("button");
     question.value = questionFor(item);
     answer.value = item.answer ?? "";
     question.readOnly = answer.readOnly = !!item.resolved;
     button.textContent = item.resolved ? "Reopen question" : "Confirm answer";
+    button.setAttribute(
+      "aria-label",
+      button.textContent + " for " + item.topic,
+    );
     const sync = () => {
       button.disabled =
         !item.resolved && (!answer.value.trim() || !question.value.trim());

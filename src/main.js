@@ -83,27 +83,35 @@ function wordCount() {
   get("count").textContent = count + (count === 1 ? " word" : " words");
 }
 
+function announce(id, message) {
+  if (get(id).textContent !== message) get(id).textContent = message;
+}
 function updateProgress() {
   get("export").disabled = !hasContent(current);
   get("history").disabled = !hasContent(current) && !current.versions?.length;
   get("analyze").disabled = !text.value.trim();
-  get("analysis-status").textContent = current.analyzed
-    ? "Suggestions from local rules. Check the source text."
-    : current.analyzed === false
-      ? "Brief changed. Run the checks again."
-      : "Checks run in this browser.";
+  announce(
+    "analysis-status",
+    current.analyzed
+      ? "Suggestions from local rules. Check the source text."
+      : current.analyzed === false
+        ? "Brief changed. Run the checks again."
+        : "Checks run in this browser.",
+  );
   const checked = current.review.filter(
     (item) => item.status !== statuses[0],
   ).length;
   const questions = current.review.filter(needsAnswer).length;
   get("question-count").textContent = questions ? "(" + questions + ")" : "";
-  get("progress").textContent =
+  announce(
+    "progress",
     checked +
-    " of " +
-    current.review.length +
-    " reviewed · " +
-    questions +
-    (questions === 1 ? " needs clarification" : " need clarification");
+      " of " +
+      current.review.length +
+      " reviewed · " +
+      questions +
+      (questions === 1 ? " needs clarification" : " need clarification"),
+  );
 }
 function save() {
   current.title = title.value;
@@ -115,11 +123,10 @@ function save() {
     current = persist(current);
     showError("");
     dirty = false;
-    if (get("saved").textContent !== "Saved in this browser")
-      get("saved").textContent = "Saved in this browser";
+    announce("saved", "Saved in this browser");
   } catch {
     dirty = true;
-    get("saved").textContent = "Unsaved";
+    announce("saved", "Unsaved");
     showError(
       "Couldn’t save to browser storage. Copy your work before leaving.",
     );
@@ -192,6 +199,8 @@ function renderItems() {
     });
     const result = document.createElement("div");
     result.className = "finding";
+    result.id = "finding-" + get("items").childElementCount;
+    select.setAttribute("aria-describedby", result.id);
     function showSuggestion() {
       result.replaceChildren();
       if (item.resolved) {
@@ -215,6 +224,10 @@ function renderItems() {
           (excerpt.length > 125 ? excerpt.slice(0, 122) + "…" : excerpt) +
           "”";
         quote.title = "Select source in brief";
+        quote.setAttribute(
+          "aria-label",
+          quote.textContent + " — Select source in brief",
+        );
         quote.onclick = () => {
           text.focus();
           text.setSelectionRange(finding.start, finding.end);

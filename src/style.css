@@ -72,11 +72,7 @@ button:hover,
 a:hover {
   color: var(--hover);
 }
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
+:focus-visible {
   outline: 2px solid var(--hover);
   outline-offset: 3px;
 }
@@ -129,6 +125,8 @@ nav [data-action="help"] {
   color: var(--muted);
 }
 .btn {
+  /* Keep foreground and background contrast stable when controls become enabled. */
+  transition-property: transform, border-color;
   border-radius: 8px;
   padding: 0 16px;
   background: var(--ink);
@@ -179,13 +177,32 @@ nav [data-action="help"] {
     padding-inline: 9px;
     gap: 4px;
   }
-  nav [data-action="help"],
   nav [data-action="library"] svg {
     display: none;
   }
 }
-@media (max-width: 350px) {
+@media (max-width: 380px) {
+  nav {
+    gap: 4px;
+  }
+  nav [data-action="help"] {
+    width: 36px;
+  }
   nav .btn svg {
     display: none;
+  }
+}
+@media (max-width: 345px) {
+  .brand img {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a {
+    transition: none;
+  }
+  :where(button, a):active {
+    transform: none;
   }
 }

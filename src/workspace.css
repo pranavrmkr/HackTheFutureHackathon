@@ -185,7 +185,7 @@ textarea:read-only {
   gap: 8px;
 }
 .item .line button {
-  width: 36px;
+  width: 44px;
   flex-shrink: 0;
 }
 #add-topic {
@@ -216,6 +216,7 @@ textarea:read-only {
   background: var(--stone);
   color: var(--muted);
   cursor: default;
+  transform: none;
 }
 .finding:not(:empty) {
   display: grid;
@@ -237,9 +238,6 @@ textarea:read-only {
 }
 .finding button:hover {
   color: var(--hover);
-}
-#review-title:focus {
-  outline: none;
 }
 .item textarea {
   display: block;
@@ -287,7 +285,8 @@ body:has(dialog[open]) {
 dialog::backdrop {
   background: rgb(32 32 30 / 32%);
 }
-dialog .line > button:last-child {
+#close,
+.entry > button:last-child {
   width: 44px;
   flex-shrink: 0;
 }
@@ -333,6 +332,29 @@ dialog strong {
   }
 }
 @media (max-width: 560px) {
+  #panel-body .line:not(.entry) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .question {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .question button {
+    white-space: normal;
+  }
+  .item select {
+    font-size: 16px;
+  }
+  .item .line {
+    flex-wrap: wrap;
+  }
+  .item .line strong {
+    flex: 1;
+    min-width: 64px;
+  }
+  .item button:focus-visible {
+    outline-offset: 1px;
+  }
   .toolbar h1 {
     font-size: 32px;
   }

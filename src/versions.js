@@ -57,6 +57,8 @@ export function showVersions(body, brief, persist, close) {
     summary.textContent =
       version.label + " · " + new Date(version.created).toLocaleString();
     const preview = document.createElement("pre");
+    preview.tabIndex = 0;
+    preview.setAttribute("aria-label", "Saved version preview");
     const { title, text, review } = version.state;
     preview.textContent = [
       title,
