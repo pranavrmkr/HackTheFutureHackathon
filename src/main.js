@@ -25,6 +25,9 @@ import { applyAnalysis, invalidateAnalysis } from "./analysis.js";
 import { showVersions } from "./versions.js";
 import { showExport } from "./export.js";
 import { needsAnswer, showQuestions } from "./questions.js";
+import { inferAnswers, questions as interviewQuestions } from "./interview.js";
+import { showInterview } from "./interview-ui.js";
+import { feasibility } from "./feasibility.js";
 
 const icons = {
   Download,
@@ -87,6 +90,22 @@ function announce(id, message) {
   if (get(id).textContent !== message) get(id).textContent = message;
 }
 function updateProgress() {
+  const tree = current.interview;
+  let message = "Explore features, effort, delivery dates and cost.";
+  if (tree) {
+    const result = feasibility(tree);
+    const count = interviewQuestions(tree).length;
+    message =
+      current.analyzed === false
+        ? "Brief changed. Recheck the plan."
+        : count -
+          result.pending.length +
+          " of " +
+          count +
+          " answered · " +
+          result.status;
+  }
+  get("plan-status").textContent = message;
   get("export").disabled = !hasContent(current);
   get("history").disabled = !hasContent(current) && !current.versions?.length;
   get("analyze").disabled = !text.value.trim();
@@ -168,6 +187,7 @@ function renderItems() {
       item.status = select.dataset.state = select.value;
       item.resolved = false;
       item.automatic = false;
+      if (current.interview) inferAnswers(current);
       showSuggestion();
       save();
     });
@@ -182,6 +202,7 @@ function renderItems() {
         if (!window.confirm("Remove “" + item.topic + "” and its note?"))
           return;
         current.review = current.review.filter((row) => row !== item);
+        if (current.interview) inferAnswers(current);
         row.remove();
         save();
         get("topic").focus();
@@ -247,6 +268,7 @@ const topic = get("topic");
 get("analyze").onclick = () => {
   if (!text.value.trim()) return;
   applyAnalysis(current);
+  inferAnswers(current);
   save();
   renderItems();
   get("review-title").focus({ preventScroll: true });
@@ -396,7 +418,24 @@ document.addEventListener("click", (event) => {
   }
   if (action === "questions") {
     dialog("Follow-up questions");
-    showQuestions(body, current, save, renderItems);
+    showQuestions(body, current, save, () => {
+      if (current.interview) {
+        inferAnswers(current);
+        save();
+      }
+      renderItems();
+    });
+  }
+  if (action === "interview" || action === "feasibility") {
+    if (!current.text.trim()) delete current.analyzed;
+    if (current.text.trim() && !current.analyzed) {
+      applyAnalysis(current);
+      renderItems();
+    }
+    inferAnswers(current);
+    save();
+    dialog("Guided questions");
+    showInterview(body, current, save, action === "feasibility");
   }
   if (action === "help") {
     dialog("How it works");

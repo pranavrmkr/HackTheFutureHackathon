@@ -81,6 +81,15 @@
                 <i data-lucide="scan-text"></i>Analyze brief
               </button>
             </div>
+            <div class="guide-actions">
+              <div class="line">
+                <button class="btn" data-action="interview">
+                  Guided questions
+                </button>
+                <button data-action="feasibility">Check feasibility</button>
+              </div>
+              <p id="plan-status"></p>
+            </div>
           </section>
           <section class="review" aria-labelledby="review-title">
             <div class="line review-heading">
@@ -157,6 +166,27 @@
         <button class="btn primary"></button>
       </section>
     </template>
+    <template id="extra-question">
+      <details>
+        <summary>Add a follow-up manually or with local AI</summary>
+        <form class="stack">
+          <label
+            >Expand an answer<select
+            ></select
+          ></label>
+          <p>
+            Optional AI downloads about 491 MB of model weights on first use. It
+            runs on this device. Your brief stays here.
+          </p>
+          <button type="button" class="btn">Suggest with local AI</button>
+          <label
+            >New question<textarea rows="3" maxlength="220" required></textarea>
+          </label>
+          <div role="status"></div>
+          <button class="btn primary">Add question</button>
+        </form>
+      </details>
+    </template>
     <template id="help">
       <ol>
         <li>
@@ -173,6 +203,12 @@
           <strong>Resolve open questions</strong>Open Follow-ups to edit and
           copy questions. Add the client’s answers and confirm each decision.
           Use My briefs to return to saved work.
+        </li>
+        <li>
+          <strong>Check the plan</strong>Use Guided questions to refine the
+          scope, edit inferred answers and add follow-ups. Check feasibility
+          compares estimated hours with the available team time and budget.
+          Adjust feature estimates for your team.
         </li>
         <li>
           <strong>Save or share</strong>Save a named version before revising the

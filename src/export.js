@@ -1,4 +1,6 @@
 import { questionFor, needsAnswer, copyText } from "./questions.js";
+import { questions, formatAnswer } from "./interview.js";
+import { feasibility } from "./feasibility.js";
 
 export function report(brief, { markdown = false, includeNotes = false } = {}) {
   const sections = [];
@@ -36,6 +38,51 @@ export function report(brief, { markdown = false, includeNotes = false } = {}) {
       .filter(needsAnswer)
       .map((item, index) => index + 1 + ". " + paragraph(questionFor(item))),
   );
+  const tree = brief.interview;
+  if (tree && Object.keys(tree.answers).length) {
+    const rows = questions(tree);
+    const result = feasibility(tree);
+    section(
+      "Guided answers",
+      rows
+        .filter(
+          (q) =>
+            q.answer !== undefined &&
+            !(brief.analyzed === false && tree.inferred.includes(q.id)),
+        )
+        .map(
+          (q) =>
+            "- " +
+            paragraph(
+              q.prompt +
+                " — " +
+                formatAnswer(q.answer) +
+                (tree.inferred.includes(q.id) ? " (from brief)" : ""),
+            ),
+        ),
+    );
+    section(
+      "Remaining questions",
+      brief.analyzed === false
+        ? []
+        : result.pending.map((q) => "- " + paragraph(q.prompt)),
+    );
+    section(
+      "Feasibility",
+      brief.analyzed === false
+        ? ["Brief changed. Review the answers and recalculate before sharing."]
+        : [
+            result.status,
+            result.summary,
+            ...result.issues,
+            ...result.details,
+            "Assumes shared work and self-reported provider access. Feature hours are planning estimates.",
+            ...result.lines.map(
+              (line) => line.label + " — " + line.hours + " h",
+            ),
+          ].map((line) => "- " + paragraph(line)),
+    );
+  }
   if (includeNotes) {
     const notes = [];
     for (const item of brief.review) {

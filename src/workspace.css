@@ -1,6 +1,115 @@
 #workspace {
   padding: 32px 0;
 }
+.guide-actions {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 6px;
+}
+.guide-actions .line,
+.interview .line {
+  flex-wrap: wrap;
+}
+.guide-actions p,
+.interview p,
+.interview small {
+  color: var(--muted);
+  font-size: 14px;
+}
+.guide-actions p {
+  margin-top: 8px;
+}
+dialog:has(.interview) {
+  width: min(94%, 850px);
+}
+.interview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 24px;
+  overflow-wrap: anywhere;
+}
+.interview h3 {
+  font-size: 30px;
+}
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.interview .error {
+  color: #993d39;
+}
+.outline {
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  max-height: 60svh;
+  overflow: auto;
+  padding: 4px 12px 4px 4px;
+  border-right: 1px solid var(--line);
+}
+.outline button {
+  width: 100%;
+  flex-direction: column;
+  text-align: left;
+  align-items: stretch;
+  border-radius: 8px;
+  gap: 1px;
+  font-size: 14px;
+  padding: 7px;
+}
+.outline small {
+  font-weight: 400;
+}
+.outline button:hover,
+.outline [aria-current] {
+  background: var(--stone);
+}
+.interview .section-label {
+  color: var(--hover);
+  font: 14px var(--mono);
+  margin-top: 8px;
+}
+.interview .include {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  cursor: pointer;
+}
+.interview .include:has(:checked) {
+  border-color: var(--hover);
+}
+.interview .include input {
+  margin: 0;
+  flex-shrink: 0;
+}
+.interview select {
+  display: block;
+  width: 100%;
+  color: var(--ink);
+}
+.estimates input {
+  width: 104px;
+}
+@media (max-width: 700px) {
+  .interview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .outline {
+    grid-row: auto;
+    border-right: 0;
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+  }
+  .interview h3 {
+    font-size: 26px;
+  }
+  .interview select {
+    font-size: 16px;
+  }
+}
 .app-frame > * {
   min-width: 0;
 }

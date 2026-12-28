@@ -110,6 +110,8 @@ test("small screens keep actions and dialogs within reach", async ({
       .soft(await page.locator("html").evaluate((el) => el.scrollWidth))
       .toBeLessThanOrEqual(width);
     for (const name of [
+      /Guided questions/,
+      /Check feasibility/,
       /Follow-ups/,
       /Versions/,
       /Export/,
@@ -189,4 +191,91 @@ test("storage failure warns before switching drafts and allows export", async ({
   await expect(page.locator("#text")).toHaveValue("Unsaved scope");
   await page.getByRole("button", { name: "Export" }).click();
   await expect(page.locator("pre")).toContainText("Unsaved scope");
+});
+
+test("the guided interview updates time, cost and dependencies as the scope changes", async ({
+  page,
+}) => {
+  const panel = page.getByRole("dialog");
+  const next = () => panel.getByText("Save and next").click();
+  const choose = async (...options) => {
+    for (const name of options)
+      await panel.getByLabel(name, { exact: true }).check();
+    await next();
+  };
+  const number = async (value) => {
+    await panel.getByRole("spinbutton").fill(String(value));
+    await next();
+  };
+  await page.getByText("Guided questions").click();
+  await choose("Payments");
+  await choose("Online");
+  await choose("Cards", "UPI");
+  await audit(page);
+  await choose("Razorpay");
+  await choose("Yes");
+  await choose("Percentage");
+  await number(2);
+  await choose("No");
+  await choose("Yes");
+  await number(20);
+  await number(1);
+  await number(5);
+  await choose("Working days");
+  await number(10);
+  await choose("INR");
+  await number(5000);
+  await number(100);
+  await number(50);
+  await expect(panel.locator("h3")).toHaveText("Fits the plan");
+  await expect(panel).toContainText("Cost · INR 4,950");
+  await audit(page);
+  await panel.getByLabel("Online checkout").fill("25");
+  await panel.getByText("Recalculate").click();
+  await expect(panel).toContainText("Over budget by INR 850");
+  await expect(panel).toContainText("Short by 8 person-hours");
+  await page.reload();
+  await page.getByText("Check feasibility").click();
+  await expect(panel).toContainText("Over budget by INR 850");
+  await panel.getByRole("button", { name: /Payment type/ }).click();
+  await choose("Offline");
+  await choose("At pickup");
+  await expect(panel.locator("h3")).toHaveText("Fits the plan");
+  await expect(panel).toContainText("Cost · INR 2,450");
+  await page.keyboard.press("Escape");
+  await page.getByText("Export", { exact: true }).click();
+  await expect(panel.locator("pre")).toContainText("At pickup");
+  await expect(panel.locator("pre")).not.toContainText("Razorpay");
+});
+
+test("inferred answers skip known steps and local AI failure keeps manual follow-ups usable", async ({
+  page,
+}) => {
+  const panel = page.getByRole("dialog");
+  let requested = false;
+  await page.route("**/local-model-*.js", (route) => {
+    requested = true;
+    return route.abort();
+  });
+  await page
+    .locator("#text")
+    .fill("Online payments with UPI via Razorpay. No extra fees.");
+  await page.getByText("Guided questions").click();
+  await expect(panel.locator("h3")).toContainText("refunds");
+  await panel.locator("summary").click();
+  await panel.getByLabel("Expand an answer").selectOption("methods");
+  expect(requested).toBe(false);
+  await panel.getByText("Suggest with local AI").click();
+  await expect(panel).toContainText("Local AI unavailable");
+  expect(requested).toBe(true);
+  await panel
+    .getByLabel("New question")
+    .fill("How should failed transactions be retried?");
+  await panel.getByText("Add question", { exact: true }).click();
+  await panel.getByRole("textbox").fill("Retry once");
+  await panel.getByText("Save and next").click();
+  await expect(panel.locator("h3")).toContainText("extra person-hours");
+  await page.reload();
+  await page.getByText("Guided questions").click();
+  await expect(panel).toContainText("Retry once");
 });

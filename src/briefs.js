@@ -25,6 +25,7 @@ export function createBrief(example = false) {
 export function hasContent(brief) {
   return Boolean(
     brief.review.length > topics.length ||
+    Object.keys(brief.interview?.answers ?? {}).length ||
     brief.title.trim() ||
     brief.text.trim() ||
     brief.review.some(

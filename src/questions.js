@@ -62,6 +62,10 @@ export function showQuestions(body, brief, save, refresh) {
   const open = brief.review.filter(needsAnswer);
   const answered = brief.review.filter((item) => item.resolved);
   body.replaceChildren();
+  const guide = document.createElement("button");
+  guide.dataset.action = "interview";
+  guide.textContent = "Explore features in guided questions";
+  body.append(guide);
   if (!open.length) {
     const empty = document.createElement("p");
     empty.textContent = brief.review.some(

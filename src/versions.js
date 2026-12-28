@@ -1,5 +1,12 @@
-function snapshot({ title, text, review, analyzed }) {
-  return { title, text, review: structuredClone(review), analyzed };
+import { questions, formatAnswer } from "./interview.js";
+function snapshot({ title, text, review, analyzed, interview }) {
+  return {
+    title,
+    text,
+    review: structuredClone(review),
+    analyzed,
+    interview: structuredClone(interview),
+  };
 }
 
 function remember(brief, label) {
@@ -63,6 +70,11 @@ export function showVersions(body, brief, persist, close) {
     preview.textContent = [
       title,
       text,
+      ...(version.state.interview
+        ? questions(version.state.interview)
+            .filter((q) => q.answer !== undefined)
+            .map((q) => q.prompt + " — " + formatAnswer(q.answer))
+        : []),
       ...review.map((item) =>
         [
           item.topic + " — " + item.status,
