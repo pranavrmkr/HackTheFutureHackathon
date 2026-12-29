@@ -1,3 +1,4 @@
+import { analyse, guide } from "./workflow.js";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 test.beforeEach(async ({ page }) => {
@@ -12,6 +13,8 @@ test("local follow-ups branch from saved answers without sending the brief", asy
     sent = true;
     return route.abort();
   });
+  await analyse(page, "A new project");
+  await page.locator("#tree-section summary").click();
   const panel = page.getByRole("dialog");
   await page
     .locator("#question-tree")
@@ -34,27 +37,29 @@ test("conflicts and collapsible tree update with the brief", async ({
     .fill(
       "Build a responsive website. Offline only. Real-time cloud sync is required.",
     );
-  await page.locator("#analyze").click();
-  await expect(page.locator("#conflicts")).toContainText("Offline-only");
+  await analyse(page);
+  await page.locator("#tree-section summary").click();
+  await expect(page.locator("#critical")).toContainText("Offline-only");
   const tree = page.locator("#question-tree");
   await tree.getByRole("button", { name: "Collapse Website" }).click();
   await expect(tree.getByText("Colour scheme")).toBeHidden();
   await tree.getByRole("button", { name: "Expand Website" }).click();
   await expect(tree.getByText("Colour scheme")).toBeVisible();
+  await page.locator("[data-action=drawer]").click();
   await page.locator("#text").fill("Build a responsive website.");
-  await expect(page.locator("#readiness")).toBeHidden();
+  await expect(page.locator("#drawer")).toBeVisible();
   await page.locator("#analyze").click();
-  await expect(page.locator("#conflicts")).toBeEmpty();
-  await expect(page.locator("#coverage")).toContainText("% complete");
+  await expect(page.locator("#critical")).not.toContainText("Offline-only");
+  await expect(page.locator("#percentage")).toContainText("%");
 });
 
-test("only selected Gemini checks enter the checklist and survive a reload", async ({
+test("Gemini analysis runs once and dismissed suggestions stay removed on reload", async ({
   page,
 }) => {
   const brief =
     "Customers rent bikes by the hour. They collect them at a station.";
   await page.locator("#text").fill(brief);
-  await page.getByLabel("Timeline note").fill("private note");
+
   let count = 0;
   await page.route("**/api/question", (route) => {
     count++;
@@ -81,19 +86,25 @@ test("only selected Gemini checks enter the checklist and survive a reload", asy
       },
     });
   });
-  await page.locator("#gemini").click();
   expect(count).toBe(0);
-  await page.getByText("Send brief to Gemini").click();
-  await page.getByRole("checkbox", { name: /Station hours/ }).uncheck();
+  await page.locator("#analyze").click();
+  await expect(page.locator("#analysis-status")).toContainText(
+    "2 new suggestions",
+  );
+  expect(count).toBe(1);
+  const station = page.locator('[data-entry="review-Station hours"]');
+  await station.locator(".answer").click();
+  await station.locator("summary").click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await station.getByText("Remove requirement").click();
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa"])
     .analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
-  await page.getByText("Add selected checks").click();
   await page.reload();
+  await expect(station).toHaveCount(0);
+  await page.getByRole("button", { name: "Answer Late returns" }).click();
   await expect(page.getByLabel("Late returns status")).toHaveValue("Unclear");
-  await expect(page.getByLabel("Station hours status")).toHaveCount(0);
-  await page.getByText("Follow-ups").click();
   await expect(page.getByLabel("Question for Late returns")).toHaveValue(
     "How are late returns billed?",
   );
@@ -112,7 +123,8 @@ test("automatic questions use the saved answer only when enabled", async ({
     );
     return route.fulfill({ json: { question: prompt } });
   });
-  await page.getByText("Guided questions").click();
+  await analyse(page, "A new project");
+  await guide(page);
   await dialog.getByLabel("Other", { exact: true }).check();
   await dialog.getByText("Save and next").click();
   expect(count).toBe(0);

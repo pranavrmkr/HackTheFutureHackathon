@@ -101,7 +101,7 @@ export function followUpEditor(brief, preferred, added, afterSave, automatic) {
   const prompt = editor.querySelector("textarea");
   const status = editor.querySelector("[role=status]");
   const generateButton = editor.querySelector("button");
-  const dialog = document.querySelector("dialog");
+  const dialog = document.getElementById("panel");
   for (const node of parents) {
     const label = node.id.startsWith("ai-") ? node.prompt : node.label;
     select.add(new Option(label + " — " + formatAnswer(node.answer), node.id));

@@ -1,4 +1,4 @@
-import { questionFor, needsAnswer, copyText } from "./questions.js";
+import { questionList, copyText } from "./questions.js";
 import { questions, formatAnswer, inferAnswers } from "./interview.js";
 import { applyAnalysis } from "./analysis.js";
 import { deliverable, documents } from "./deliverables.js";
@@ -22,12 +22,7 @@ function reviewSections(brief, includeNotes) {
       return "- " + item.topic + " — " + label;
     }),
   );
-  section(
-    "Open questions",
-    brief.review
-      .filter(needsAnswer)
-      .map((item, index) => index + 1 + ". " + questionFor(item)),
-  );
+  section("Open questions", questionList(brief).split("\n").filter(Boolean));
   const tree = brief.interview;
   if (tree) {
     const rows = questions(tree);
@@ -48,12 +43,6 @@ function reviewSections(brief, includeNotes) {
             formatAnswer(q.answer) +
             (tree.inferred.includes(q.id) ? " (from brief)" : ""),
         ),
-    );
-    section(
-      "Remaining questions",
-      brief.analyzed === false
-        ? []
-        : result.pending.map((q) => "- " + q.prompt),
     );
     section(
       "Feasibility",
@@ -185,11 +174,7 @@ export function showExport(body, brief) {
     try {
       const { createPDF } = await import("./pdf.js");
       const file = await createPDF(selected);
-      if (
-        !button.isConnected ||
-        !body.closest("dialog").open ||
-        selected !== data
-      )
+      if (!button.isConnected || body.closest("[hidden]") || selected !== data)
         return;
       download(name.replace(/\.txt$/, ".pdf"), file);
       feedback.textContent = "PDF ready.";

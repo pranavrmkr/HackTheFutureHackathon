@@ -53,7 +53,7 @@ function children(item) {
   }
   return list;
 }
-export function renderTree(container, checks, tree = newInterview()) {
+export function renderTree(container, tree = newInterview()) {
   const rows = questions(tree);
   const roots = element("ul");
   const nodes = new Map();
@@ -109,34 +109,4 @@ export function renderTree(container, checks, tree = newInterview()) {
   for (const [key, item] of [...nodes, ...groups])
     expandable(item, key, hidden);
   container.replaceChildren(roots);
-  checks.replaceChildren();
-  for (const section of groups.keys()) {
-    if (section === "Delivery plan") continue;
-    const items = rows.filter(
-      (q) => q.section === section && !q.id.startsWith("ai-"),
-    );
-    const count = items.filter(
-      (q) => q.answer !== undefined && !dependencyIssue(q),
-    ).length;
-    checks.append(
-      element(
-        "strong",
-        section + " checks · " + count + " of " + items.length + " ready",
-      ),
-    );
-    for (const q of items) {
-      const issue = dependencyIssue(q);
-      const state = issue
-        ? "Unclear"
-        : q.answer === undefined
-          ? "Missing"
-          : tree.inferred.includes(q.id)
-            ? "From brief"
-            : "Confirmed";
-      const button = link(q.label, q.id, issue ? "Needs action" : state);
-      button.dataset.state = state;
-      button.title = issue ?? q.prompt;
-      checks.append(button);
-    }
-  }
 }

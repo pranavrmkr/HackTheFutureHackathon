@@ -83,7 +83,10 @@ export function conflicts(brief, rows) {
     if (row.conflict && row.status === "Unclear")
       issues.push(row.topic + " — " + row.question);
   }
-  return issues;
+  return issues.filter(
+    (message) =>
+      !brief.review.some((item) => item.resolved && item.resolves === message),
+  );
 }
 
 export function assess(brief) {
@@ -102,8 +105,8 @@ export function assess(brief) {
   const total = brief.review.length + rows.length;
   const completed = total - openReview.length - openTree.length;
   const percent = Math.floor((100 * completed) / total);
-  const summary =
-    percent + "% complete · " + completed + " of " + total + " checks covered";
+  const coverage = completed + " of " + total + " checks covered";
+  const summary = percent + "% complete · " + coverage;
   const remaining = [
     ...openReview.map((r) => r.topic),
     ...openTree.map((q) => (q.label === "Follow-up" ? q.prompt : q.label)),
@@ -112,6 +115,7 @@ export function assess(brief) {
     plan,
     clashes,
     percent,
+    coverage,
     summary,
     remaining,
     ready:

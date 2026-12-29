@@ -1,3 +1,4 @@
+import { analyse, example, guide, notes } from "./workflow.js";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
@@ -25,17 +26,19 @@ test("keyboard navigation, analysis and dialogs remain accessible", async ({
   await page.keyboard.press("Enter");
   await expect(page.locator("#text")).toBeFocused();
   await audit(page);
-  await page.getByText("Load example").click();
-  await page.getByRole("button", { name: "Analyze brief" }).press("Enter");
-  await expect(page.getByText("Review checklist")).toBeFocused();
+  await example(page);
+  await expect(page.locator("#review-title")).toBeFocused();
+  for (const id of ["confirmed", "calculations", "question-tree"])
+    await expect(page.locator("#" + id)).toBeHidden();
+  await page.locator("[data-action=drawer]").click();
+  await expect(page.locator("#text")).toBeFocused();
   await audit(page);
-  for (const name of [
-    /Follow-ups/,
-    /Versions/,
-    /Export/,
-    /My briefs/,
-    /How it works/,
-  ]) {
+  await page.keyboard.press("Escape");
+  await page.locator("#export").click();
+  await audit(page);
+  await page.locator("[data-action=results]").click();
+  await audit(page);
+  for (const name of [/Versions/, /My briefs/, /How it works/]) {
     const trigger = page.getByRole("button", { name });
     await trigger.press("Enter");
     const panel = page.getByRole("dialog");
@@ -59,31 +62,36 @@ test("file import through revision and a real Markdown download", async ({
       "Build a dashboard.\r\nDeadline TBD.\r\nBudget $4000. Approved by Sam.",
     ),
   });
-  await page.getByRole("button", { name: "Analyze brief" }).click();
-  await expect(page.getByLabel("Timeline status")).toHaveValue("Unclear");
+  await analyse(page);
+  await expect(page.locator('[data-entry="review-Timeline"]')).toHaveAttribute(
+    "data-issue",
+    "Unclear",
+  );
   await page.getByRole("button", { name: /Deadline TBD/ }).click();
   const selected = await page
     .locator("#text")
     .evaluate((el) => el.value.slice(el.selectionStart, el.selectionEnd));
   expect(selected).toBe("Deadline TBD.");
-  await page.getByLabel("Timeline note").fill("Private note");
-  await page.getByText("Follow-ups").click();
-  await page.getByLabel("Client answer").fill("July 20");
-  await page.getByText("Confirm answer").click();
   await page.keyboard.press("Escape");
+  await notes(page, "Timeline", "Private note");
+  const timeline = page.locator('[data-entry="review-Timeline"]');
+  await timeline.getByLabel("Answer for Timeline").fill("July 20");
+  await timeline.getByText("Save answer").click();
   await page.getByText("Versions").click();
   await page.getByLabel("Version name").fill("Reviewed");
   await page.getByText("Save version").click();
   await page.keyboard.press("Escape");
+  await page.locator("[data-action=drawer]").click();
   await page.locator("#text").fill("Changed scope");
+  await analyse(page);
   await page.reload();
   await expect(page.locator("#text")).toHaveValue("Changed scope");
   await page.getByText("Versions").click();
-  await page.locator("summary").click();
+  await page.locator("#panel summary").click();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByText("Restore version").click();
-  await expect(page.getByLabel("Timeline status")).toHaveValue("Confirmed");
-  await page.getByText("Export").click();
+  await expect(timeline).toHaveAttribute("data-issue", "Confirmed");
+  await page.locator("#export").click();
   await page.getByLabel("Format").selectOption("md");
   const downloading = page.waitForEvent("download");
   await page.getByText("Download file").click();
@@ -101,8 +109,10 @@ test("small screens keep actions and dialogs within reach", async ({
 }) => {
   for (const width of [320, 390, 768, 1024]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.getByText("Load example").click();
-    await page.getByRole("button", { name: "Analyze brief" }).click();
+    await page.locator("nav [data-action=new]").click();
+    await example(page);
+    await page.locator("#tree-section summary").click();
+    await page.locator("#feasibility summary").click();
     await expect
       .soft(page.getByRole("button", { name: "How it works" }))
       .toBeVisible();
@@ -110,11 +120,9 @@ test("small screens keep actions and dialogs within reach", async ({
       .soft(await page.locator("html").evaluate((el) => el.scrollWidth))
       .toBeLessThanOrEqual(width);
     for (const name of [
+      /View\/Edit Brief/,
       /Guided questions/,
-      /Check feasibility/,
-      /Follow-ups/,
       /Versions/,
-      /Export/,
       /My briefs/,
       /How it works/,
     ]) {
@@ -170,7 +178,7 @@ test("a rejected import leaves the open draft intact", async ({ page }) => {
     mimeType: "text/markdown",
     buffer: Buffer.alloc(0),
   });
-  await expect(page.getByRole("alert")).toContainText("empty");
+  await expect(page.locator("#file-status")).toContainText("empty");
   await expect(page.locator("#text")).toHaveValue("Current work");
   await page.reload();
   await expect(page.locator("#text")).toHaveValue("Current work");
@@ -189,7 +197,8 @@ test("storage failure warns before switching drafts and allows export", async ({
   page.once("dialog", (dialog) => dialog.dismiss());
   await page.getByRole("button", { name: "New brief" }).click();
   await expect(page.locator("#text")).toHaveValue("Unsaved scope");
-  await page.getByRole("button", { name: "Export" }).click();
+  await analyse(page);
+  await page.locator("#export").click();
   await expect(page.locator("pre")).toContainText("Unsaved scope");
 });
 
@@ -207,7 +216,8 @@ test("the guided interview updates time, cost and dependencies as the scope chan
     await panel.getByRole("spinbutton").fill(String(value));
     await next();
   };
-  await page.getByText("Guided questions").click();
+  await analyse(page, "A new project");
+  await guide(page);
   await choose("Payments");
   await choose("Online");
   await choose("Cards", "UPI");
@@ -235,7 +245,11 @@ test("the guided interview updates time, cost and dependencies as the scope chan
   await expect(panel).toContainText("Over budget by INR 850");
   await expect(panel).toContainText("Short by 8 person-hours");
   await page.reload();
-  await page.getByText("Check feasibility").click();
+  await expect(page.locator("#critical")).toContainText(
+    "Over budget by INR 850",
+  );
+  await guide(page);
+  await panel.getByText("View feasibility").click();
   await expect(panel).toContainText("Over budget by INR 850");
   await panel.getByRole("button", { name: /Payment type/ }).click();
   await choose("Offline");
@@ -243,9 +257,9 @@ test("the guided interview updates time, cost and dependencies as the scope chan
   await expect(panel.locator("h3")).toHaveText("Fits the plan");
   await expect(panel).toContainText("Cost · INR 2,450");
   await page.keyboard.press("Escape");
-  await page.getByText("Export", { exact: true }).click();
-  await expect(panel.locator("pre")).toContainText("At pickup");
-  await expect(panel.locator("pre")).not.toContainText("Razorpay");
+  await page.locator("#export").click();
+  await expect(page.locator("#final pre")).toContainText("At pickup");
+  await expect(page.locator("#final pre")).not.toContainText("Razorpay");
 });
 
 test("website checks open a specific branch directly from the editor", async ({
@@ -256,15 +270,15 @@ test("website checks open a specific branch directly from the editor", async ({
     .fill(
       "Build a responsive website with a contact form and existing hosting. Pages: Home, Gallery, Contact.",
     );
-  await page.locator("#analyze").click();
+  await analyse(page);
   const tree = page.locator("#question-tree");
-  const checks = page.locator("#feature-checks");
-  await page.getByRole("button", { name: "View question tree" }).click();
-  await expect(tree).toBeInViewport();
+  const checks = page.locator("#open-items");
+  await page.locator("#tree-section summary").click();
+  await expect(tree).toBeVisible();
   await expect(tree).toContainText("Form destination");
   await expect(tree).toContainText("Responsive");
   await expect(checks).toContainText("Colour schemeMissing");
-  await checks.getByRole("button", { name: /Colour scheme/ }).click();
+  await tree.getByRole("button", { name: /^Colour scheme/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Create a palette").check();
   await dialog.getByText("Save and next").click();
@@ -291,7 +305,8 @@ test("inferred answers skip known steps and Gemini failure keeps manual follow-u
   await page
     .locator("#text")
     .fill("Online payments with UPI via Razorpay. No extra fees.");
-  await page.getByText("Guided questions").click();
+  await analyse(page);
+  await guide(page);
   await expect(panel.locator("h3")).toContainText("refunds");
   await panel.locator("summary").click();
   await panel.getByLabel("Expand an answer").selectOption("methods");
@@ -307,7 +322,7 @@ test("inferred answers skip known steps and Gemini failure keeps manual follow-u
   await panel.getByText("Save and next").click();
   await expect(panel.locator("h3")).toContainText("extra person-hours");
   await page.reload();
-  await page.getByText("Guided questions").click();
+  await guide(page);
   await expect(panel).toContainText("Retry once");
 });
 
@@ -324,8 +339,9 @@ test("Gemini suggests a reviewable question for the selected website answer", as
     return route.fulfill({ json: { question: prompt } });
   });
   await page.locator("#text").fill("Website. Colours #AABBCC and #223344.");
-  await page.getByLabel("Timeline note").fill("private note");
-  await page.getByText("Guided questions").click();
+  await analyse(page);
+  await notes(page, "Timeline", "private note");
+  await guide(page);
   await panel.locator("summary").click();
   await panel.getByLabel("Expand an answer").selectOption("colours");
   await panel.getByText("Ask Gemini Flash").click();

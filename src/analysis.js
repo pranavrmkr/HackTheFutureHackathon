@@ -161,6 +161,7 @@ export function applyAnalysis(brief) {
 
 export function invalidateAnalysis(brief) {
   for (const row of brief.review) {
+    if (row.resolves) delete row.resolves;
     if (row.gemini) {
       delete row.gemini;
       delete row.conflict;

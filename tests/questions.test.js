@@ -1,7 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createBrief } from "../src/briefs.js";
-import { questionList, resolve, reopen } from "../src/questions.js";
+import {
+  questionList,
+  resolve,
+  reopen,
+  answerQuestion,
+  updateDecision,
+} from "../src/questions.js";
+import { demoBrief } from "../src/demo.js";
+import { assess } from "../src/assessment.js";
 import { applyAnalysis, invalidateAnalysis } from "../src/analysis.js";
 
 test("questions omit notes and confirmed work, and include custom requirements", () => {
@@ -33,4 +41,18 @@ test("confirming an answer is explicit, survives another check and can be reopen
   reopen(item);
   assert.match(questionList(brief), /budget/);
   assert.equal(item.answer, "5000 EUR");
+});
+test("revising a plan from either editor keeps the review and cost calculation in sync", () => {
+  const brief = demoBrief();
+  answerQuestion(brief, "budget", 100000);
+  const budget = brief.review.find((r) => r.topic === "Budget");
+  assert.equal(budget.answer, "INR 100000");
+  assert.doesNotMatch(questionList(brief), /Over budget/);
+  budget.answer = "INR 80000";
+  updateDecision(brief, budget);
+  assert.match(questionList(brief), /Over budget by INR 10,200/);
+  budget.answer = "EUR 2000";
+  updateDecision(brief, budget);
+  assert.equal(brief.interview.answers.currency, "EUR");
+  assert.equal(assess(brief).plan.cost, undefined);
 });

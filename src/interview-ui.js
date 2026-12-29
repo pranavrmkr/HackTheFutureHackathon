@@ -1,9 +1,5 @@
-import {
-  formatAnswer,
-  questions,
-  setAnswer,
-  removeFollowUp,
-} from "./interview.js";
+import { formatAnswer, questions, removeFollowUp } from "./interview.js";
+import { answerQuestion } from "./questions.js";
 import { assess } from "./assessment.js";
 import { followUpEditor } from "./follow-up.js";
 
@@ -25,10 +21,11 @@ function heading(text) {
   return h;
 }
 
-function editor(q, submit, skip, back) {
+export function editor(q, submit, skip, back, inline = false) {
   const form = el("form", undefined, "stack");
   const title = heading(q.prompt);
-  title.id = "question-prompt";
+  title.id = inline ? "inline-prompt" : "question-prompt";
+  if (inline) title.className = "sr-only";
   form.append(title);
   if (["currency", "currencyName"].includes(q.id) && q.answer !== undefined)
     form.append(
@@ -85,8 +82,8 @@ function editor(q, submit, skip, back) {
   const actions = el("div", undefined, "line");
   if (back) actions.append(button("Back", back));
   actions.append(
-    button(q.answer === undefined ? "Skip for now" : "Cancel", skip),
-    el("button", "Save and next", "btn primary"),
+    button(!inline && q.answer === undefined ? "Skip for now" : "Cancel", skip),
+    el("button", inline ? "Save answer" : "Save and next", "btn primary"),
   );
   form.append(error, actions);
   form.onsubmit = (e) => {
@@ -100,7 +97,7 @@ function editor(q, submit, skip, back) {
   return form;
 }
 
-function report(tree, result, redraw) {
+export function report(tree, result, redraw) {
   const area = el("section", undefined, "stack");
   area.append(heading(result.status), el("strong", result.summary));
   for (const issue of result.issues) area.append(el("p", issue, "error"));
@@ -210,7 +207,7 @@ export function showInterview(body, brief, save, showReport, start) {
         editor(
           node,
           (value) => {
-            setAnswer(tree, id, value);
+            answerQuestion(brief, id, value);
             save();
             const feature =
               node.section !== "Delivery plan" &&

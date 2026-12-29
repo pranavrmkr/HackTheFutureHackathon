@@ -1,14 +1,15 @@
+import { example, notes } from "./workflow.js";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 test("the demo produces all four downloadable PDF documents", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /Explore a bike rental/ }).click();
+  await example(page, "demo");
   await expect(page.locator("#plan-status")).toContainText("Needs changes");
-  await page.getByLabel("Budget note").fill("Never share this draft");
-  await page.getByRole("button", { name: "Export", exact: true }).click();
-  const panel = page.getByRole("dialog");
+  await notes(page, "Budget", "Never share this draft");
+  await page.locator("#export").click();
+  const panel = page.locator("#final");
   await panel.getByLabel("Format").selectOption("pdf");
   for (const [kind, expected] of [
     ["srs", "REQ-"],

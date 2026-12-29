@@ -1,7 +1,7 @@
 import { questions, formatAnswer, newInterview } from "./interview.js";
 import { assess } from "./assessment.js";
 import { dependencyIssue } from "./feasibility.js";
-import { questionFor } from "./questions.js";
+import { questionFor, reviewIssues } from "./questions.js";
 
 export const documents = {
   brief: "Brief review",
@@ -121,6 +121,10 @@ function clientQuestions(brief, rows) {
           (choices ? " (" + choices.join(", ") + ")" : ""),
       );
     }
+  }
+  for (const entry of reviewIssues(brief)) {
+    if (entry.state === "Conflict" && !entry.item)
+      add("Conflicting requirements", entry.prompt);
   }
   return groups;
 }

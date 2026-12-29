@@ -1,19 +1,16 @@
 import {
-  Bike,
-  Sparkles,
-  Download,
-  ListTree,
-  History,
-  ScanText,
-  createIcons,
   ArrowRight,
-  FileText,
-  Folder,
   CircleHelp,
+  Copy,
+  FilePenLine,
+  Folder,
+  History,
+  Paperclip,
   Plus,
-  Upload,
-  X,
   Trash2,
+  TriangleAlert,
+  X,
+  createIcons,
 } from "lucide";
 import {
   createBrief,
@@ -22,38 +19,29 @@ import {
   readText,
   statuses,
   hasContent,
-  topics,
 } from "./briefs.js";
 import { applyAnalysis, invalidateAnalysis } from "./analysis.js";
 import { showVersions } from "./versions.js";
 import { showExport } from "./export.js";
-import { needsAnswer, showQuestions } from "./questions.js";
-import {
-  inferAnswers,
-  questions as interviewQuestions,
-  setAnswer,
-} from "./interview.js";
-import { renderTree } from "./tree.js";
+import { inferAnswers, questions, setAnswer } from "./interview.js";
 import { showInterview } from "./interview-ui.js";
-import { assess } from "./assessment.js";
-import { showAnalysis } from "./gemini.js";
+import { analyseWithGemini } from "./gemini.js";
 import { demoBrief } from "./demo.js";
+import { renderResults } from "./results.js";
+import { reviewIssues } from "./questions.js";
 
 const icons = {
-  Bike,
-  Sparkles,
-  Download,
-  ListTree,
-  History,
-  ScanText,
   ArrowRight,
-  FileText,
-  Folder,
   CircleHelp,
+  Copy,
+  FilePenLine,
+  Folder,
+  History,
+  Paperclip,
   Plus,
-  Upload,
-  X,
   Trash2,
+  TriangleAlert,
+  X,
 };
 function renderIcons() {
   createIcons({ icons, attrs: { "aria-hidden": "true" } });
@@ -102,81 +90,14 @@ function wordCount() {
 function announce(id, message) {
   if (get(id).textContent !== message) get(id).textContent = message;
 }
+
+const drawer = get("drawer");
+const form = get("brief-form");
+let pending;
 function updateProgress() {
-  const tree = current.interview;
-  const assessment =
-    tree && current.analyzed !== false ? assess(current) : null;
-  const readiness = get("readiness");
-  readiness.hidden = !assessment;
-  if (assessment) {
-    const { summary, remaining, percent, clashes, plan, ready } = assessment;
-    get("coverage").textContent = summary;
-    get("completion").value = percent;
-    get("remaining").textContent = remaining.length
-      ? "Next decisions · " +
-        remaining.slice(0, 4).join(", ") +
-        (remaining.length > 4
-          ? " and " + (remaining.length - 4) + " more."
-          : ".")
-      : ready
-        ? "All checks covered and the estimate fits."
-        : "Review feasibility before starting work.";
-    const alerts = clashes.length ? clashes : plan.issues.slice(0, 2);
-    get("conflicts").replaceChildren(
-      ...alerts.map((message) => {
-        const item = document.createElement("p");
-        item.textContent =
-          (clashes.length ? "Potential conflict · " : "Plan issue · ") +
-          message;
-        return item;
-      }),
-    );
-  }
-  let message = "Explore features, effort, delivery dates and cost.";
-  if (assessment) {
-    const result = assessment.plan;
-    const count = interviewQuestions(tree).length;
-    message =
-      count -
-      result.pending.length +
-      " of " +
-      count +
-      " answered · " +
-      result.status;
-  }
-  get("plan-status").textContent = message;
-  renderTree(
-    get("question-tree"),
-    get("feature-checks"),
-    assessment ? tree : undefined,
-  );
-  get("export").disabled = !hasContent(current);
-  get("demo").hidden = hasContent(current);
-  get("history").disabled = !hasContent(current) && !current.versions?.length;
-  get("analyze").disabled = !text.value.trim();
-  get("gemini").disabled = get("analyze").disabled;
-  announce(
-    "analysis-status",
-    current.analyzed
-      ? "Check suggestions against the source text."
-      : current.analyzed === false
-        ? "Brief changed. Run the checks again."
-        : "Checks run in this browser.",
-  );
-  const checked = current.review.filter(
-    (item) => item.status !== statuses[0],
-  ).length;
-  const questions = current.review.filter(needsAnswer).length;
-  get("question-count").textContent = questions ? "(" + questions + ")" : "";
-  announce(
-    "progress",
-    checked +
-      " of " +
-      current.review.length +
-      " reviewed · " +
-      questions +
-      (questions === 1 ? " needs clarification" : " need clarification"),
-  );
+  get("history").disabled =
+    !!pending || (!hasContent(current) && !current.versions?.length);
+  get("analyze").disabled = !!pending || !text.value.trim();
 }
 function save() {
   current.title = title.value;
@@ -198,11 +119,32 @@ function save() {
   }
 }
 
+function screen(name) {
+  const stages = ["input-stage", "results", "final"];
+  for (const stage of stages) get(stage).hidden = stage !== name;
+  document.querySelectorAll(".steps li").forEach((li, i) => {
+    if (stages[i] === name) li.setAttribute("aria-current", "step");
+    else li.removeAttribute("aria-current");
+    li.classList.toggle("past", i < stages.indexOf(name));
+  });
+  document.querySelector(".skip-link").href =
+    "#" +
+    { "input-stage": "text", results: "review-title", final: "final-heading" }[
+      name
+    ];
+  document.body.dataset.stage = name;
+}
+function refresh() {
+  renderResults(current, { save, refresh, drawer: showDrawer });
+}
 function renderBrief() {
   title.value = current.title;
   text.value = current.text;
-  get("add-topic").reset();
   get("topic").setCustomValidity("");
+  get("add-topic").reset();
+  get("file-status").textContent = "";
+  get("analysis-status").textContent = "";
+  get("export-body").replaceChildren();
   wordCount();
   updateProgress();
   get("saved").textContent = dirty
@@ -212,119 +154,90 @@ function renderBrief() {
       : current.id
         ? "Saved in this browser"
         : "Saves as you type";
-  renderItems();
-}
-
-function renderItems() {
-  get("items").replaceChildren();
-  for (const item of current.review) {
-    const row = document.createElement("div");
-    row.className = "item";
-    const label = document.createElement("div");
-    label.className = "line";
-    const name = document.createElement("strong");
-    name.textContent = item.topic;
-    label.append(name);
-    const select = document.createElement("select");
-    select.setAttribute("aria-label", item.topic + " status");
-    for (const status of statuses) select.add(new Option(status, status));
-    select.value = select.dataset.state = item.status;
-    select.addEventListener("change", () => {
-      item.status = select.dataset.state = select.value;
-      item.resolved = false;
-      item.automatic = false;
-      if (current.interview) inferAnswers(current);
-      showSuggestion();
-      save();
-    });
-    label.append(select);
-    if (!topics.includes(item.topic)) {
-      const remove = document.createElement("button");
-      remove.setAttribute("aria-label", "Remove " + item.topic);
-      const icon = document.createElement("i");
-      icon.dataset.lucide = "x";
-      remove.append(icon);
-      remove.onclick = () => {
-        if (!window.confirm("Remove “" + item.topic + "” and its note?"))
-          return;
-        current.review = current.review.filter((row) => row !== item);
-        if (current.interview) inferAnswers(current);
-        row.remove();
-        save();
-        get("topic").focus();
-      };
-      label.append(remove);
-    }
-    const note = document.createElement("textarea");
-    note.rows = 1;
-    note.placeholder = "Add a note or question…";
-    note.value = item.note;
-    note.setAttribute("aria-label", item.topic + " note");
-    note.addEventListener("input", () => {
-      item.note = note.value;
-      save();
-    });
-    const result = document.createElement("div");
-    result.className = "finding";
-    result.id = "finding-" + get("items").childElementCount;
-    select.setAttribute("aria-describedby", result.id);
-    function showSuggestion() {
-      result.replaceChildren();
-      if (item.resolved) {
-        const reply = document.createElement("strong");
-        reply.textContent = "Agreed · " + item.answer;
-        result.append(reply);
-        return;
-      }
-      const finding = item.suggestion;
-      if (!finding) return;
-      const reason = document.createElement("span");
-      reason.textContent = item.gemini
-        ? finding.reason + " " + item.question
-        : (item.automatic ? "" : "Suggested " + finding.status + ". ") +
-          finding.reason;
-      result.append(reason);
-      if (finding.start !== undefined) {
-        const quote = document.createElement("button");
-        const excerpt = current.text.slice(finding.start, finding.end);
-        quote.textContent =
-          "“" +
-          (excerpt.length > 125 ? excerpt.slice(0, 122) + "…" : excerpt) +
-          "”";
-        quote.title = "Select source in brief";
-        quote.setAttribute(
-          "aria-label",
-          quote.textContent + " — Select source in brief",
-        );
-        quote.onclick = () => {
-          text.focus();
-          text.setSelectionRange(finding.start, finding.end);
-          text.scrollIntoView({ block: "center" });
-        };
-        result.append(quote);
-      }
-    }
-    showSuggestion();
-    row.append(label, result, note);
-    get("items").append(row);
-  }
+  if (current.analyzed) {
+    if (!current.interview) inferAnswers(current);
+    screen("results");
+    refresh();
+  } else screen("input-stage");
   renderIcons();
 }
 
-const topic = get("topic");
-get("view-tree").onclick = () => {
-  get("tree-title").focus({ preventScroll: true });
-  get("tree-title").scrollIntoView({ block: "start" });
+function showDrawer(finding) {
+  get("drawer-slot").append(form);
+  get("example").hidden = true;
+  get("analyse-label").textContent = "Reanalyse Brief";
+  drawer.showModal();
+  text.focus();
+  if (finding) text.setSelectionRange(finding.start, finding.end);
+}
+function hideDrawer() {
+  if (!drawer.open) return;
+  cancelAnalysis();
+  drawer.close();
+  get("input-slot").append(form);
+  get("example").hidden = false;
+  get("analyse-label").textContent = "Analyse Brief";
+  title.value = current.title;
+  text.value = current.text;
+  get("file-status").textContent = "";
+  wordCount();
+  updateProgress();
+}
+get("close-drawer").onclick = hideDrawer;
+drawer.oncancel = (e) => {
+  e.preventDefault();
+  hideDrawer();
 };
-get("analyze").onclick = () => {
-  if (!text.value.trim()) return;
-  applyAnalysis(current);
-  inferAnswers(current);
+function cancelAnalysis() {
+  pending?.abort();
+  pending = null;
+  for (const field of [
+    title,
+    text,
+    get("upload"),
+    get("use-ai"),
+    get("example"),
+  ])
+    field.disabled = false;
+  get("busy").textContent = "";
+  updateProgress();
+}
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  if (!text.value.trim() || pending) return;
+  const run = new AbortController();
+  pending = run;
+  const next = structuredClone({ ...current, versions: undefined });
+  next.versions = current.versions;
+  if (next.text !== text.value) invalidateAnalysis(next);
+  next.title = title.value;
+  next.text = text.value;
+  for (const field of [
+    title,
+    text,
+    get("upload"),
+    get("use-ai"),
+    get("example"),
+  ])
+    field.disabled = true;
+  updateProgress();
+  get("busy").textContent = "Analysing your brief…";
+  applyAnalysis(next);
+  inferAnswers(next);
+  const status = get("use-ai").checked
+    ? await analyseWithGemini(next, run.signal)
+    : "Local analysis";
+  if (pending !== run) return;
+  current = next;
+  cancelAnalysis();
+  hideDrawer();
   save();
-  renderItems();
+  renderBrief();
+  get("analysis-status").textContent = status;
   get("review-title").focus({ preventScroll: true });
-  get("review-title").scrollIntoView({ block: "nearest" });
+  window.scrollTo(0, 0);
 };
+const topic = get("topic");
 topic.oninput = () => topic.setCustomValidity("");
 get("add-topic").onsubmit = (event) => {
   event.preventDefault();
@@ -332,7 +245,7 @@ get("add-topic").onsubmit = (event) => {
   if (
     !value ||
     current.review.some(
-      (item) => item.topic.toLowerCase() === value.toLowerCase(),
+      (row) => row.topic.toLowerCase() === value.toLowerCase(),
     )
   ) {
     topic.setCustomValidity(
@@ -344,26 +257,34 @@ get("add-topic").onsubmit = (event) => {
     return;
   }
   current.review.push({ topic: value, status: statuses[0], note: "" });
-  if (current.analyzed) applyAnalysis(current);
+  applyAnalysis(current);
+  inferAnswers(current);
   save();
-  renderBrief();
-  get("items").lastElementChild.querySelector("select").focus();
+  topic.value = "";
+  get("add-section").open = false;
+  refresh();
+  const target = [...document.querySelectorAll("[data-entry]")].find(
+    (node) => node.dataset.entry === "review-" + value,
+  );
+  if (target?.closest("details")) target.closest("details").open = true;
+  target?.querySelector("button")?.focus();
 };
-
 function openBrief(next) {
   if (dirty && !window.confirm("Discard changes that couldn’t be saved?"))
     return;
+  cancelAnalysis();
   dirty = false;
   panel.close();
   showError("");
   get("notice").textContent = "";
   current = next;
+  for (const group of get("results").querySelectorAll("details"))
+    group.open = false;
   renderBrief();
-
-  document.body.scrollIntoView();
-  title.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+  if (current.analyzed) get("review-title").focus({ preventScroll: true });
+  else title.focus({ preventScroll: true });
 }
-
 function dialog(name) {
   get("panel-title").textContent = name;
   body.replaceChildren();
@@ -421,6 +342,7 @@ function library() {
       }
       if (entry.id === current.id) {
         dirty = false;
+        cancelAnalysis();
         current = createBrief();
         get("notice").textContent = "";
         renderBrief();
@@ -440,41 +362,38 @@ function library() {
 }
 
 document.addEventListener("click", (event) => {
-  const action = event.target.closest("[data-action]")?.dataset.action;
-  if (action === "new" || action === "example")
-    openBrief(createBrief(action === "example"));
-  if (action === "demo") {
-    const demo = demoBrief();
-    openBrief(demo);
-    if (current === demo) {
-      save();
-      get("notice").textContent =
-        "Demo project · Try changing the dashboard reports, then check feasibility.";
-      get("review-title").focus({ preventScroll: true });
-    }
+  const trigger = event.target.closest("[data-action]");
+  if (!trigger) return;
+  const { action, question, feature } = trigger.dataset;
+  if (action === "drawer") showDrawer();
+  if (action === "new") openBrief(createBrief());
+  if (action === "examples" || action === "help") {
+    dialog(action === "help" ? "How it works" : "Try an example");
+    body.append(get(action).content.cloneNode(true));
+  }
+  if (action === "demo" || action === "example") {
+    const next = action === "demo" ? demoBrief() : createBrief(true);
+    if (action === "demo") delete next.analyzed;
+    openBrief(next);
   }
   if (action === "library") library();
-  if (action === "gemini") {
-    if (!current.analyzed) {
-      applyAnalysis(current);
-      inferAnswers(current);
-      save();
-      renderItems();
-    }
-    dialog("Gemini review");
-    showAnalysis(body, current, (rows) => {
-      current.review.push(...rows);
-      save();
-      renderItems();
-      panel.close();
-      get("items")
-        .children[current.review.length - rows.length]?.querySelector("select")
-        .focus();
-    });
+  if (action === "results") {
+    screen("results");
+    refresh();
+    get("review-title").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   }
   if (action === "export") {
-    dialog("Export brief");
-    showExport(body, current);
+    screen("final");
+    const count = reviewIssues(current).length;
+    get("final-status").textContent = count
+      ? count +
+        (count === 1 ? " open question remains" : " open questions remain") +
+        ". Review this draft before sharing."
+      : "All questions resolved. Review the document before sharing.";
+    showExport(get("export-body"), current);
+    get("final-heading").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   }
   if (action === "versions") {
     dialog("Version history");
@@ -495,50 +414,47 @@ document.addEventListener("click", (event) => {
       () => panel.close(),
     );
   }
-  if (action === "questions") {
-    dialog("Follow-up questions");
-    showQuestions(body, current, save, () => {
-      if (current.interview) {
-        inferAnswers(current);
-        save();
-      }
-      renderItems();
-    });
-  }
-  if (action === "interview" || action === "feasibility") {
-    if (!current.text.trim()) delete current.analyzed;
-    if (current.text.trim() && !current.analyzed) {
-      applyAnalysis(current);
-      renderItems();
+
+  if (action === "interview") {
+    const tree = current.interview;
+    if (feature && !tree.answers.features) {
+      setAnswer(tree, "features", [feature]);
+      save();
+      refresh();
     }
-    const tree = inferAnswers(current);
-    const { question, feature } = event.target.closest("[data-action]").dataset;
-    if (feature && !tree.answers.features?.includes(feature)) {
-      const existing =
-        feature === "Base build only" ? [] : (tree.answers.features ?? []);
-      setAnswer(tree, "features", [...existing, feature]);
-    }
-    const rows = interviewQuestions(tree);
-    const start =
-      rows.find((q) => q.id === question)?.id ??
-      rows.find((q) => q.section === feature)?.id;
-    save();
     dialog("Guided questions");
-    showInterview(body, current, save, action === "feasibility", start);
-  }
-  if (action === "help") {
-    dialog("How it works");
-    body.append(get(action).content.cloneNode(true));
-    renderIcons();
+    showInterview(
+      body,
+      current,
+      () => {
+        save();
+        refresh();
+      },
+      false,
+      question ?? questions(tree).find((q) => q.section === feature)?.id,
+    );
   }
 });
 get("close").onclick = () => panel.close();
-title.oninput = save;
-text.oninput = () => {
-  if (current.analyzed || current.review.some((item) => item.automatic)) {
-    invalidateAnalysis(current);
-    renderItems();
+panel.onclose = () => {
+  if (!panel.open) body.replaceChildren();
+};
+get("use-ai").onchange = () => {
+  get("privacy").textContent = get("use-ai").checked
+    ? "With Gemini enabled, up to 16,000 characters of your brief are sent to Google."
+    : "Analysis runs entirely in this browser.";
+};
+title.oninput = text.oninput = () => {
+  if (drawer.open) {
+    wordCount();
+    updateProgress();
+    return;
   }
+  if (
+    current.text !== text.value &&
+    (current.analyzed || current.review.some((item) => item.automatic))
+  )
+    invalidateAnalysis(current);
   save();
 };
 get("upload").onclick = () => file.click();
@@ -546,16 +462,28 @@ file.onchange = async () => {
   const selected = file.files[0];
   if (!selected) return;
   file.value = "";
-  showError("");
+  const status = get("file-status");
   try {
     if (selected.size > 512 * 1024) throw Error("Choose a file up to 512 KB.");
-    const imported = createBrief();
-    imported.text = readText(selected.name, await selected.arrayBuffer());
-    imported.title = selected.name.replace(/\.[^.]+$/, "").slice(0, 140);
-    openBrief(imported);
-    if (current === imported) save();
-  } catch (error) {
-    showError(error.message);
+    const initial = current;
+    const inDrawer = drawer.open;
+    const content = readText(selected.name, await selected.arrayBuffer());
+    if (initial !== current || pending || inDrawer !== drawer.open) return;
+    if (!inDrawer) {
+      const next = createBrief();
+      next.text = content;
+      next.title = selected.name.replace(/\.[^.]+$/, "").slice(0, 140);
+      openBrief(next);
+      if (current !== next) return;
+      save();
+    } else {
+      text.value = content;
+      wordCount();
+      updateProgress();
+    }
+    status.textContent = selected.name + " imported.";
+  } catch (err) {
+    status.textContent = err.message;
   }
 };
 window.addEventListener("beforeunload", (event) => {

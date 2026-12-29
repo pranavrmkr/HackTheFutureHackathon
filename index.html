@@ -25,136 +25,188 @@
           ><img src="/mark.svg" width="28" height="30" alt="" />BriefReady</span
         >
         <nav aria-label="Brief actions">
-          <button data-action="help" aria-label="How it works">
-            <i data-lucide="circle-help"></i>
-          </button>
-          <button data-action="library">
+          <button data-action="library" title="My briefs">
             <i data-lucide="folder"></i>My briefs
           </button>
-          <button class="btn" data-action="new">
+          <button data-action="versions" id="history" title="Versions">
+            <i data-lucide="history"></i>Versions
+          </button>
+          <button class="btn" data-action="new" title="New brief">
             <i data-lucide="plus"></i>New brief
+          </button>
+          <button data-action="help" aria-label="How it works">
+            <i data-lucide="circle-help"></i>
           </button>
         </nav>
       </div>
     </header>
-    <main id="workspace">
-      <div class="wrap">
-        <div class="toolbar">
-          <h1>Review a brief</h1>
-          <div class="line document-tools">
-            <button id="view-tree">
-              <i data-lucide="list-tree"></i>View question tree
-            </button>
-            <button data-action="example">
-              <i data-lucide="file-text"></i>Load example
-            </button>
-            <button data-action="versions" id="history">
-              <i data-lucide="history"></i>Versions
-            </button>
-            <button data-action="export" id="export">
-              <i data-lucide="download"></i>Export
-            </button>
-          </div>
-        </div>
-        <button id="demo" data-action="demo">
-          <i data-lucide="bike"></i>
-          <span>Explore a bike rental project</span>
-          <small
-            >Try a sample review with payments, live updates and a tight
-            deadline.</small
-          >
-        </button>
-        <div class="app-frame">
-          <section class="editor" aria-label="Brief editor">
-            <p role="status" id="notice"></p>
+    <main class="wrap" id="workspace">
+      <ol class="steps" aria-label="Review stages">
+        <li><span>1</span>Brief</li>
+        <li><span>2</span>Review</li>
+        <li><span>3</span>Export</li>
+      </ol>
+      <p role="alert" id="error" class="error"></p>
+      <p role="status" id="notice"></p>
+      <section id="input-stage" aria-labelledby="input-heading">
+        <h1 id="input-heading">Review a project brief</h1>
+        <p class="intro">
+          Find missing details and check whether the work fits your budget and
+          timeline.
+        </p>
+        <div id="input-slot">
+          <form id="brief-form">
             <label for="title">Project name</label>
             <input id="title" placeholder="Untitled project" maxlength="140" />
             <div class="line">
               <label for="text">Project brief</label>
-              <button id="upload">
-                <i data-lucide="upload"></i>Import .txt or .md
-              </button>
-              <input type="file" hidden id="file" accept=".txt,.md" />
-            </div>
-            <textarea
-              id="text"
-              placeholder="Paste your client’s email, project notes, or requirements here…"
-            ></textarea>
-            <p class="error" role="alert" id="error"></p>
-            <div class="line metadata">
-              <span id="count"></span><span role="status" id="saved"></span>
-            </div>
-            <div class="line analysis-actions">
-              <button id="gemini" data-action="gemini">
-                <i data-lucide="sparkles"></i>Review with Gemini Flash
-              </button>
-              <button class="btn primary" id="analyze">
-                <i data-lucide="scan-text"></i>Analyze brief
+              <button type="button" id="example" data-action="examples">
+                Try an Example
               </button>
             </div>
-            <span id="analysis-status" role="status"
-              >Checks run in this browser.</span
-            >
-            <div class="guide-actions">
-              <h2 id="tree-title" tabindex="-1">Question tree</h2>
-              <p id="plan-status"></p>
-              <div class="line">
-                <button class="btn" data-action="interview">
-                  Guided questions
-                </button>
-                <button data-action="feasibility">Check feasibility</button>
-              </div>
-              <div
-                id="question-tree"
-                aria-labelledby="tree-title"
-                role="group"
-              ></div>
-            </div>
-          </section>
-          <section class="review" aria-labelledby="review-title">
-            <div class="line review-heading">
-              <h2 id="review-title" tabindex="-1">Review checklist</h2>
-              <button data-action="questions">
-                Follow-ups <span id="question-count"></span>
-              </button>
-            </div>
-            <div id="readiness" hidden>
-              <strong id="coverage"></strong>
-              <progress
-                id="completion"
-                aria-label="Requirements complete"
-                max="100"
-              ></progress>
-              <p id="remaining"></p>
-              <div id="conflicts" role="status"></div>
-              <small
-                >Counts confirmed checklist items and active answers, including
-                inferred details. Feasibility is assessed separately.</small
-              >
-            </div>
-            <div
-              id="feature-checks"
-              aria-label="Feature checks"
-              role="group"
-            ></div>
-            <p id="progress" role="status"></p>
-            <div id="items"></div>
-            <form id="add-topic">
-              <input
-                id="topic"
-                aria-label="New requirement"
-                placeholder="New requirement"
-                maxlength="80"
+            <div class="paper">
+              <textarea
+                id="text"
+                placeholder="Paste a client email, project description or meeting notes here…"
                 required
-              />
-              <button class="btn" type="submit">
-                <i data-lucide="plus"></i>Add
+              ></textarea>
+              <div class="line">
+                <button
+                  type="button"
+                  id="upload"
+                  title="Upload a .txt or .md file up to 512 KB"
+                >
+                  <i data-lucide="paperclip"></i>Upload document
+                </button>
+                <input type="file" hidden id="file" accept=".txt,.md" />
+                <span id="count"></span>
+              </div>
+            </div>
+            <small id="file-status" role="status"></small>
+            <div class="line submit-row">
+              <label class="include"
+                ><input
+                  type="checkbox"
+                  id="use-ai"
+                  aria-describedby="privacy"
+                  checked
+                />Include Gemini Flash</label
+              >
+              <button class="btn primary" id="analyze">
+                <span id="analyse-label">Analyse Brief</span
+                ><i data-lucide="arrow-right"></i>
               </button>
-            </form>
-          </section>
+            </div>
+            <p id="privacy">
+              With Gemini enabled, up to 16,000 characters of your brief are
+              sent to Google.
+            </p>
+            <p id="busy" role="status"></p>
+          </form>
         </div>
-      </div>
+      </section>
+      <section id="results" hidden aria-labelledby="review-title">
+        <div class="result-head">
+          <div>
+            <h1 id="review-title" tabindex="-1"></h1>
+            <button data-action="drawer" class="subtle">
+              <i data-lucide="file-pen-line"></i>View/Edit Brief
+            </button>
+          </div>
+          <div class="score" aria-live="polite">
+            <strong id="percentage"></strong>
+            <div><b>Complete</b><span id="coverage"></span></div>
+            <progress
+              id="completion"
+              max="100"
+              aria-label="Requirements complete"
+            ></progress>
+          </div>
+        </div>
+        <div class="line result-status">
+          <p id="plan-status"></p>
+          <span id="analysis-status" role="status"></span>
+        </div>
+        <div class="line section-head">
+          <h2 id="follow-heading" tabindex="-1">
+            Follow-up questions <span id="question-count"></span>
+          </h2>
+          <button id="copy-all">
+            <i data-lucide="copy"></i>Copy all questions
+          </button>
+        </div>
+        <div id="copied" role="status"></div>
+        <section id="urgent" aria-labelledby="urgent-heading">
+          <h3 id="urgent-heading">
+            <i data-lucide="triangle-alert"></i>Critical issues
+          </h3>
+          <div id="critical"></div>
+        </section>
+        <div id="open-items"></div>
+        <details id="plan-section">
+          <summary>
+            Planning questions <span id="planning-count"></span>
+          </summary>
+          <div id="planning"></div>
+        </details>
+        <details id="add-section">
+          <summary>Add a requirement</summary>
+          <form id="add-topic" class="line">
+            <input
+              id="topic"
+              aria-label="New requirement"
+              placeholder="New requirement"
+              maxlength="80"
+              required
+            /><button class="btn" type="submit">Add</button>
+          </form>
+        </details>
+        <div class="support">
+          <details id="confirmed-section">
+            <summary>
+              Confirmed requirements <span id="confirmed-count"></span>
+            </summary>
+            <div id="confirmed"></div>
+          </details>
+          <details id="feasibility">
+            <summary>Feasibility calculations</summary>
+            <div id="calculations"></div>
+          </details>
+          <details id="tree-section">
+            <summary>Question tree</summary>
+            <button data-action="interview" class="subtle">
+              Guided questions
+            </button>
+            <div id="question-tree"></div>
+          </details>
+        </div>
+        <div class="line stage-actions">
+          <span id="outstanding"></span>
+          <button class="btn primary" id="export" data-action="export">
+            Generate final brief <i data-lucide="arrow-right"></i>
+          </button>
+        </div>
+      </section>
+      <section id="final" hidden>
+        <div class="line">
+          <h1 id="final-heading" tabindex="-1">Final brief</h1>
+          <button data-action="results" class="subtle">Back to review</button>
+        </div>
+        <p id="final-status"></p>
+        <div id="export-body"></div>
+      </section>
+      <div class="saved" id="saved" role="status"></div>
     </main>
+    <dialog id="drawer" aria-labelledby="drawer-heading">
+      <div class="line">
+        <h2 id="drawer-heading">Project brief</h2>
+        <button id="close-drawer" aria-label="Close brief">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="drawer-slot"></div>
+      <p>Reanalyse to apply edits. Closing discards unsaved changes.</p>
+    </dialog>
     <dialog id="panel" aria-labelledby="panel-title">
       <div class="line">
         <h2 id="panel-title"></h2>
@@ -163,33 +215,36 @@
       <div id="panel-body"></div>
     </dialog>
     <template id="export-options">
-      <label class="line"
-        >Format
-        <select>
-          <option value="txt">Plain text (.txt)</option>
-          <option value="md">Markdown (.md)</option>
-          <option value="pdf">PDF (.pdf)</option>
-        </select>
-      </label>
-      <label class="line"
-        >Document
-        <select id="document-kind">
-          <option value="brief">Brief review</option>
-          <option value="srs">Requirements (SRS)</option>
-          <option value="questionnaire">Client questionnaire</option>
-          <option value="milestones">Development milestones</option>
-        </select>
-      </label>
-      <label class="include"
-        ><input type="checkbox" />Include internal notes and draft
-        answers</label
-      >
-      <pre aria-label="Export preview" tabindex="0"></pre>
-      <div class="line">
-        <button id="copy">Copy text</button>
-        <button class="btn primary" id="download">Download file</button>
+      <div class="export-controls">
+        <label class="line"
+          >Format
+          <select>
+            <option value="txt">Plain text (.txt)</option>
+            <option value="md">Markdown (.md)</option>
+            <option value="pdf">PDF (.pdf)</option>
+          </select>
+        </label>
+        <label class="line"
+          >Document
+          <select id="document-kind">
+            <option value="brief">Brief review</option>
+            <option value="srs">Requirements (SRS)</option>
+            <option value="questionnaire">Client questionnaire</option>
+            <option value="milestones">Development milestones</option>
+          </select>
+        </label>
+        <label class="include"
+          ><input type="checkbox" />Include internal notes and draft
+          answers</label
+        >
+
+        <div class="line">
+          <button id="copy">Copy text</button>
+          <button class="btn primary" id="download">Download file</button>
+        </div>
+        <div role="status"></div>
       </div>
-      <div role="status"></div>
+      <pre aria-label="Export preview" tabindex="0"></pre>
     </template>
     <template id="versions">
       <form class="line">
@@ -201,32 +256,6 @@
         <button class="btn">Save version</button>
       </form>
       <div role="status"></div>
-    </template>
-    <template id="follow-up">
-      <section class="question">
-        <strong></strong>
-        <label>Question<textarea rows="2"></textarea></label>
-        <label
-          >Client answer<textarea
-            rows="2"
-            placeholder="Record their reply…"
-          ></textarea>
-        </label>
-        <button class="btn primary"></button>
-      </section>
-    </template>
-    <template id="gemini-review">
-      <p>
-        Gemini can look for project-specific requirements and contradictions.
-        This sends the brief text to Google. Your notes, saved versions and
-        interview answers stay here.
-      </p>
-      <button class="btn primary">Send brief to Gemini</button>
-      <p role="status"></p>
-      <form hidden>
-        <div class="gemini-results stack"></div>
-        <button class="btn">Add selected checks</button>
-      </form>
     </template>
     <template id="extra-question">
       <details>
@@ -249,43 +278,41 @@
         </form>
       </details>
     </template>
+
+    <template id="examples">
+      <button class="example-item" data-action="example">
+        <strong>Café website</strong
+        ><span>Find the missing budget and clarify the launch date.</span>
+      </button>
+      <button class="example-item" data-action="demo">
+        <strong>City bike rentals</strong
+        ><span>Review payments, scope and an over-budget delivery plan.</span>
+      </button>
+    </template>
     <template id="help">
       <ol>
         <li>
-          <strong>Add a brief</strong>Paste the client’s message or import a
-          plain text or Markdown file up to 512 KB.
+          <strong>Enter a brief</strong>Paste text or upload a UTF-8 .txt or .md
+          file up to 512 KB. Turn off Gemini to analyse entirely in this
+          browser.
         </li>
         <li>
-          <strong>Check the requirements</strong>Add any topics specific to your
-          project, then choose Analyze brief. Local rules look for English
-          phrases, dates, amounts and custom topic names. Check the source text
-          and correct any suggestions. Your manual choices take priority.
+          <strong>Review the results</strong>Answer open questions and check any
+          conflicts. Inferred answers count toward completeness. You can edit
+          them under Confirmed requirements.
         </li>
         <li>
-          <strong>Resolve open questions</strong>Open Follow-ups to edit and
-          copy questions. Add the client’s answers and confirm each decision.
-          Use My briefs to return to saved work.
+          <strong>Check the plan</strong>Enter staffing and costs under Planning
+          questions. Adjust feature hours under Feasibility calculations. Open
+          the question tree for guided interviews and custom follow-ups.
         </li>
         <li>
-          <strong>Check the plan</strong>Use Guided questions to refine the
-          scope, edit inferred answers and add follow-ups. Check feasibility
-          compares estimated hours with the available team time and budget.
-          Adjust feature estimates for your team.
-        </li>
-        <li>
-          <strong>Prepare documents</strong>Use Export to generate a
-          specification, a client questionnaire or a milestone plan. Choose PDF,
-          Markdown or text and review the preview.
-        </li>
-        <li>
-          <strong>Save or share</strong>Save a named version before revising the
-          brief. Export the current review as text or Markdown. Check the
-          preview before sharing.
+          <strong>Prepare documents</strong>Generate a structured brief,
+          specification, client questionnaire or delivery plan. Preview the
+          contents before sharing. Your saved briefs and versions stay in this
+          browser.
         </li>
       </ol>
-      <button class="btn" data-action="example">
-        Try an example <i data-lucide="arrow-right"></i>
-      </button>
     </template>
   </body>
 </html>
