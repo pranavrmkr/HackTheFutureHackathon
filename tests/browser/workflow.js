@@ -11,8 +11,7 @@ export async function example(page, id = "example") {
   await analyse(page);
 }
 export async function guide(page) {
-  await page.locator("#tree-section summary").click();
-  await page.locator("[data-action=interview]").first().click();
+  await page.getByRole("button", { name: "Guided questions" }).click();
 }
 export async function notes(page, topic, content) {
   const row = page.locator('[data-entry="review-' + topic + '"]');

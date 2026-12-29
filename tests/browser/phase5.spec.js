@@ -136,6 +136,7 @@ test("automatic questions use the saved answer only when enabled", async ({
   await dialog.getByText("Add question", { exact: true }).click();
   await expect(dialog.locator("h3")).toHaveText(prompt);
   await page.keyboard.press("Escape");
+  await page.locator("#tree-section summary").click();
   await page
     .locator("#question-tree")
     .getByRole("button", { name: /^Additional scope/ })

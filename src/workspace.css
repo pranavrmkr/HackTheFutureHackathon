@@ -338,6 +338,9 @@ progress::-moz-progress-bar {
 .section-head {
   margin-top: 24px;
 }
+.question-actions {
+  gap: 24px;
+}
 #question-count,
 summary span {
   margin-left: 6px;
@@ -880,6 +883,13 @@ dialog:has(.interview) {
   }
 }
 @media (max-width: 470px) {
+  .question-actions {
+    width: 100%;
+  }
+  .question-actions button {
+    gap: 6px;
+    font-size: 14px;
+  }
   nav {
     gap: 4px;
   }
@@ -905,6 +915,11 @@ dialog:has(.interview) {
   }
   .export-controls .line {
     flex-wrap: wrap;
+  }
+}
+@media (max-width: 360px) {
+  .question-actions svg {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

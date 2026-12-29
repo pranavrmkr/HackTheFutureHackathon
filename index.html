@@ -131,9 +131,19 @@
           <h2 id="follow-heading" tabindex="-1">
             Follow-up questions <span id="question-count"></span>
           </h2>
-          <button id="copy-all">
-            <i data-lucide="copy"></i>Copy all questions
-          </button>
+          <div class="line question-actions">
+            <button
+              data-action="interview"
+              class="subtle"
+              aria-haspopup="dialog"
+              aria-controls="panel"
+            >
+              <i data-lucide="messages-square"></i>Guided questions
+            </button>
+            <button id="copy-all">
+              <i data-lucide="copy"></i>Copy all questions
+            </button>
+          </div>
         </div>
         <div id="copied" role="status"></div>
         <section id="urgent" aria-labelledby="urgent-heading">
@@ -174,9 +184,6 @@
           </details>
           <details id="tree-section">
             <summary>Question tree</summary>
-            <button data-action="interview" class="subtle">
-              Guided questions
-            </button>
             <div id="question-tree"></div>
           </details>
         </div>
@@ -303,8 +310,9 @@
         </li>
         <li>
           <strong>Check the plan</strong>Enter staffing and costs under Planning
-          questions. Adjust feature hours under Feasibility calculations. Open
-          the question tree for guided interviews and custom follow-ups.
+          questions. Adjust feature hours under Feasibility calculations. Select
+          Guided questions beside Copy all questions to start an interview or
+          add custom follow-ups.
         </li>
         <li>
           <strong>Prepare documents</strong>Generate a structured brief,

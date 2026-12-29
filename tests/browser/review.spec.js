@@ -111,6 +111,12 @@ test("small screens keep actions and dialogs within reach", async ({
     await page.setViewportSize({ width, height: 800 });
     await page.locator("nav [data-action=new]").click();
     await example(page);
+    const guided = page.getByRole("button", { name: "Guided questions" });
+    const copy = page.locator("#copy-all");
+    await expect(guided).toBeVisible();
+    expect(await guided.evaluate((button) => button.offsetTop)).toBe(
+      await copy.evaluate((button) => button.offsetTop),
+    );
     await page.locator("#tree-section summary").click();
     await page.locator("#feasibility summary").click();
     await expect

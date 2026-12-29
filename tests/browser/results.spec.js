@@ -5,6 +5,24 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
 
+test("guided questions open beside copy without expanding the tree", async ({
+  page,
+}) => {
+  await example(page);
+  const actions = page.locator(".section-head");
+  const guided = actions.getByRole("button", { name: "Guided questions" });
+  const dialog = page.getByRole("dialog", { name: "Guided questions" });
+  await expect(
+    actions.getByRole("button", { name: "Copy all questions" }),
+  ).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await guided.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(guided).toBeFocused();
+  await expect(page.locator("#question-tree")).toBeHidden();
+});
+
 async function answer(page, key, ...values) {
   const row = page.locator('[data-entry="' + key + '"]');
   await row.locator(".answer").click();

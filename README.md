@@ -10,7 +10,7 @@ BriefReady is a browser notebook for reviewing project briefs. Drafts and versio
 
 For a walkthrough, try **City bike rentals**. The sample includes a pending merchant account, a refund decision and a late-return question. Its 142-hour estimate exceeds the team's 120-hour capacity. Change the deadline or revise feature hours under **Feasibility calculations** to see the impact.
 
-Local analysis uses English phrases, amounts, dates and literal topic names. Check inferred answers. Expand **Planning questions** to supply staff and costs. **Question tree** shows active branches and opens guided interviews. Changing a branch removes obsolete questions and hours.
+Local analysis uses English phrases, amounts, dates and literal topic names. Check inferred answers. Expand **Planning questions** to supply staff and costs. Select **Guided questions** beside **Copy all questions** to start the interview, or open **Question tree** to jump to a specific branch. Changing a branch removes obsolete questions and hours.
 
 Use **My briefs** to switch drafts and **Versions** to save a snapshot before editing. Restoring a version also preserves the intervening draft. Versions share the browser’s storage quota. If a different tab already saved a newer revision, BriefReady saves your edits in a separate copy.
 
