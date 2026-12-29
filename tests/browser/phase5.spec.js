@@ -110,6 +110,22 @@ test("Gemini analysis runs once and dismissed suggestions stay removed on reload
   );
 });
 
+test("Gemini timeout shows a specific reason and keeps the local review", async ({
+  page,
+}) => {
+  await page.route("**/api/question", (route) =>
+    route.fulfill({ status: 504, json: { error: "timeout" } }),
+  );
+  await page.locator("#text").fill("Build a bike rental app with late fees.");
+  await page.locator("#analyze").click();
+  await expect(page.locator("#analysis-status")).toContainText(
+    "Local analysis · Gemini timed out",
+  );
+  await expect(
+    page.getByRole("button", { name: "Guided questions" }),
+  ).toBeEnabled();
+});
+
 test("automatic questions use the saved answer only when enabled", async ({
   page,
 }) => {

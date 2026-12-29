@@ -100,7 +100,7 @@ test("the question endpoint rejects invalid or unconfigured requests without cal
 test("Gemini gets a server-only key and only the finished question returns", async () => {
   const question = "How should the design change on a mobile screen?";
   const handler = createHandler("dummy-secret", async (url, options) => {
-    assert.match(url, /gemini-flash-latest:generateContent$/);
+    assert.match(url, /gemini-3\.1-flash-lite:generateContent$/);
     assert.equal(options.headers["x-goog-api-key"], "dummy-secret");
     assert.equal(
       JSON.parse(options.body).contents[0].parts[0].text,
@@ -168,5 +168,44 @@ test("provider errors and invalid output stay private", async () => {
     const response = await request(handler, "brief");
     assert.equal(response.status, status === 429 ? 429 : 502);
     assert.doesNotMatch(JSON.stringify(response.data), /private/);
+  }
+});
+
+test("timeouts and DNS failures are distinguishable without exposing the original error", async () => {
+  for (const [failure, status, error] of [
+    [new DOMException("private", "TimeoutError"), 504, "timeout"],
+    [new TypeError("private", { cause: { code: "ENOTFOUND" } }), 502, "dns"],
+    [
+      new TypeError("private", { cause: { code: "ECONNRESET" } }),
+      502,
+      "network",
+    ],
+  ]) {
+    const handler = createHandler("fake", async () => {
+      throw failure;
+    });
+    const result = await request(handler, "Review a bike rental app");
+    assert.equal(result.status, status);
+    assert.deepEqual(result.data, { error });
+  }
+});
+
+test("Gemini key, access and quota failures return only safe error codes", async () => {
+  for (const [status, reason, error] of [
+    [400, "API_KEY_INVALID", "invalid_key"],
+    [400, "OTHER", "bad_request"],
+    [401, "", "invalid_key"],
+    [403, "", "access_denied"],
+    [404, "", "model_unavailable"],
+    [429, "", "rate_limit"],
+    [503, "", "overloaded"],
+  ]) {
+    const handler = createHandler("fake", async () =>
+      Response.json(
+        { error: { message: "private", details: [{ reason }] } },
+        { status },
+      ),
+    );
+    assert.deepEqual((await request(handler, "brief")).data, { error });
   }
 });

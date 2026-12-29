@@ -1,4 +1,5 @@
 import { addFollowUp, formatAnswer, questions } from "./interview.js";
+import { requestGemini } from "./gemini-request.js";
 
 export function contextFor(brief, id) {
   const rows = questions(brief.interview);
@@ -132,24 +133,16 @@ export function followUpEditor(brief, preferred, added, afterSave, automatic) {
       if (editor.isConnected && !signal.aborted) status.textContent = message;
     };
     try {
-      progress("Asking Gemini Flash…");
-      const response = await fetch("/api/question", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ context: contextFor(brief, select.value) }),
-        signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
-      });
-      const result = await response.json();
+      progress("Asking Gemini Flash-Lite…");
+      const result = await requestGemini(
+        { context: contextFor(brief, select.value) },
+        signal,
+      );
       if (signal.aborted || !editor.isConnected) return;
-      if (result.error === "missing_key")
+      if (result.error)
         return progress(
-          "Gemini needs GEMINI_API_KEY on the server. You can still write your own question.",
+          result.error + ". You can still write your own question.",
         );
-      if (response.status === 429)
-        return progress(
-          "Gemini request limit reached. Try again later or write your own question.",
-        );
-      if (!response.ok) throw Error();
       const candidate = suggestion(result.question);
       const question = questions(tree).some(
         (q) => q.prompt.toLowerCase() === candidate.toLowerCase(),

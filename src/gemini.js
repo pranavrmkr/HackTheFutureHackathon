@@ -1,4 +1,5 @@
 import { suggestion } from "./follow-up.js";
+import { requestGemini } from "./gemini-request.js";
 import { questions, newInterview } from "./interview.js";
 
 export function proposals(brief, items) {
@@ -46,26 +47,15 @@ export function proposals(brief, items) {
 
 export async function analyseWithGemini(brief, signal) {
   try {
-    const response = await fetch("/api/question", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        mode: "analysis",
-        context: brief.text.slice(0, 16000),
-      }),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(35000)]),
-    });
-    const result = await response.json();
-    if (!response.ok)
-      return result.error === "missing_key"
-        ? "Local analysis · Gemini key missing"
-        : response.status === 429
-          ? "Local analysis · Gemini request limit reached"
-          : "Local analysis · Gemini unavailable";
+    const result = await requestGemini(
+      { mode: "analysis", context: brief.text.slice(0, 16000) },
+      signal,
+    );
+    if (result.error) return "Local analysis · " + result.error;
     const additions = proposals(brief, result.requirements);
     brief.review.push(...additions);
     return (
-      "Gemini Flash · " +
+      "Gemini Flash-Lite · " +
       additions.length +
       " new " +
       (additions.length === 1 ? "suggestion" : "suggestions") +
