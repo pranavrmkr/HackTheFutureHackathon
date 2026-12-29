@@ -77,6 +77,32 @@ async function readContext(req) {
     return { analysis, context: body.context };
 }
 
+// Give a stalled generation one fresh attempt within the original request budget.
+async function generate(send, analysis, options) {
+  // Keep both attempts inside Vercel's 60-second limit, even with a longer client deadline.
+  const deadline = AbortSignal.any([
+    options.signal,
+    AbortSignal.timeout(analysis ? 50000 : 27000),
+  ]);
+  const first = AbortSignal.timeout(analysis ? 12000 : 6000);
+  try {
+    const response = await send(endpoint, {
+      ...options,
+      signal: AbortSignal.any([first, deadline]),
+    });
+    if (response.status !== 504) return response;
+    await response.body?.cancel();
+  } catch (error) {
+    if (
+      error.name !== "TimeoutError" &&
+      error.cause?.code !== "UND_ERR_CONNECT_TIMEOUT"
+    )
+      throw error;
+  }
+  deadline.throwIfAborted();
+  return send(endpoint, { ...options, signal: deadline });
+}
+
 // A small per-instance ceiling for the demo. Configure a shared quota on public deployments.
 export function createHandler(key, send = fetch) {
   let count = 0,
@@ -104,7 +130,7 @@ export function createHandler(key, send = fetch) {
     }
     if (++count > 20) return reply(429, { error: "rate_limit" });
     try {
-      const upstream = await send(endpoint, {
+      const upstream = await generate(send, analysis, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         signal: AbortSignal.timeout(analysis ? 30000 : 15000),

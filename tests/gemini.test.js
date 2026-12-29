@@ -123,6 +123,43 @@ test("Gemini gets a server-only key and only the finished question returns", asy
   assert.equal(response.status, 200);
   assert.deepEqual(response.data, { question });
 });
+test("a stalled analysis or follow-up gets one retry, but quota errors do not", async () => {
+  for (const analysis of [true, false]) {
+    let calls = 0;
+    const handler = createHandler("dummy", async () => {
+      if (++calls === 1) {
+        if (analysis) throw new DOMException("timeout", "TimeoutError");
+        return new Response(null, { status: 504 });
+      }
+      const text = analysis
+        ? JSON.stringify({ requirements: [] })
+        : "Who approves the launch?";
+      return Response.json({
+        candidates: [{ finishReason: "STOP", content: { parts: [{ text }] } }],
+      });
+    });
+    const body = {
+      mode: analysis ? "analysis" : "question",
+      context: "Build an app",
+    };
+    const result = await request(handler, "", { body });
+    assert.equal(result.status, 200);
+    assert.equal(calls, 2);
+  }
+  for (const [status, expectedCalls] of [
+    [504, 2],
+    [429, 1],
+    [403, 1],
+  ]) {
+    let calls = 0;
+    const handler = createHandler("dummy", async () => {
+      calls++;
+      return new Response(null, { status });
+    });
+    await request(handler, "Build an app");
+    assert.equal(calls, expectedCalls);
+  }
+});
 test("provider errors and invalid output stay private", async () => {
   for (const status of [403, 429, 200]) {
     const handler = createHandler("dummy", async () =>
