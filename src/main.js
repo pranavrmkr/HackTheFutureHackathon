@@ -52,6 +52,9 @@ const get = (id) => document.getElementById(id);
 const title = get("title");
 const text = get("text");
 const panel = get("panel");
+const guideButton = document.querySelector(
+  '.question-actions [data-action="interview"]',
+);
 const body = get("panel-body");
 const file = get("file");
 let current = createBrief();
@@ -280,6 +283,7 @@ function openBrief(next) {
   showError("");
   get("notice").textContent = "";
   current = next;
+  guideButton.classList.remove("guide-opened");
   for (const group of get("results").querySelectorAll("details"))
     group.open = false;
   renderBrief();
@@ -418,6 +422,7 @@ document.addEventListener("click", (event) => {
   }
 
   if (action === "interview") {
+    guideButton.classList.add("guide-opened");
     const tree = current.interview;
     if (feature && !tree.answers.features) {
       setAnswer(tree, "features", [feature]);

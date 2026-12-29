@@ -341,6 +341,17 @@ progress::-moz-progress-bar {
 .question-actions {
   gap: 24px;
 }
+.question-actions [data-action="interview"] {
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  padding-inline: clamp(8px, 3vw, 14px);
+  background: white;
+}
+.question-actions [data-action="interview"]:hover {
+  background: var(--hover);
+  border-color: var(--hover);
+  color: white;
+}
 #question-count,
 summary span {
   margin-left: 6px;
@@ -923,6 +934,19 @@ dialog:has(.interview) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .question-actions:has(#copy-all:enabled)
+    [data-action="interview"]:not(.guide-opened) {
+    animation: guide-glow 2.6s ease-in-out infinite;
+  }
+  @keyframes guide-glow {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgb(217 93 57 / 0%);
+    }
+    50% {
+      box-shadow: 0 0 16px 4px rgb(217 93 57 / 35%);
+    }
+  }
   #workspace > section,
   .inline:not(:empty),
   dialog[open] {

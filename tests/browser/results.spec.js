@@ -16,10 +16,16 @@ test("guided questions open beside copy without expanding the tree", async ({
     actions.getByRole("button", { name: "Copy all questions" }),
   ).toBeVisible();
   await expect(dialog).toBeHidden();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(guided).toHaveCSS("animation-name", "guide-glow");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(guided).toHaveCSS("animation-name", "none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await guided.click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(guided).toBeFocused();
+  await expect(guided).toHaveCSS("animation-name", "none");
   await expect(page.locator("#question-tree")).toBeHidden();
 });
 
